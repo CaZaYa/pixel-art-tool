@@ -1,8 +1,9 @@
-const CACHE_NAME = "pixel-art-tool-v2";
+const CACHE_NAME = "pixel-art-tool-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./sheet.html",
+  "./tilesplit.html",
   "./manifest.webmanifest",
   "./icon-180.png",
   "./icon-192.png",

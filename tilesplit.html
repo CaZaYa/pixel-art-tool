@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="泰拉瑞亚多格物块分割工具：把完整像素图切成 18×18 多格物块，左上 16×16 内容、右/下各 2px 透明间隔。打开 https://cazaya.github.io/pixel-art-tool/tilesplit.html 进入。">
+<meta name="theme-color" content="#c8553d">
+<title>泰拉瑞亚多格物块分割工具</title>
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<style>
+  :root {
+    --bg: #f2efe8;
+    --panel: #fffdf8;
+    --ink: #1b1a17;
+    --muted: #777065;
+    --line: #ded7c8;
+    --line-soft: #e9e2d4;
+    --accent: #c8553d;
+    --accent-dark: #a73f2a;
+    --good: #2f6a44;
+    --bad: #b0372c;
+  }
+
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-image: radial-gradient(#dcd5c6 0.8px, transparent 0.8px);
+    background-size: 18px 18px;
+    color: var(--ink);
+    font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  button, input, select { font: inherit; }
+  button { color: inherit; touch-action: manipulation; }
+  a { color: inherit; }
+
+  .app {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 28px 24px 44px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .topbar h1 {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0;
+    font-size: 26px;
+    line-height: 1.25;
+    letter-spacing: 0.02em;
+  }
+
+  .pixel-mark {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    background:
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 10px 10px no-repeat,
+      linear-gradient(#e4ae58, #e4ae58) 10px 0 / 10px 10px no-repeat,
+      linear-gradient(#e4ae58, #e4ae58) 0 10px / 10px 10px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 10px 10px / 10px 10px no-repeat;
+  }
+
+  .subtitle {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .tool-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 253, 248, 0.72);
+    padding: 5px 12px;
+    color: var(--accent-dark);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+
+  .tool-link:hover { border-color: var(--accent); background: #fff7ef; }
+  .tool-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .badge {
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 253, 248, 0.72);
+    padding: 5px 12px;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 1px 0 rgba(45, 38, 27, 0.04);
+  }
+
+  h2 {
+    margin: 0;
+    color: #4a4338;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .panel {
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    padding: 20px;
+  }
+
+  .drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 108px;
+    padding: 14px;
+    border: 1.5px dashed #cfc6b4;
+    border-radius: 11px;
+    background: #faf7f0;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .drop:hover {
+    border-color: var(--accent);
+    background: #fff9f1;
+  }
+
+  .drop:focus-within {
+    outline: 2px solid rgba(200, 85, 61, 0.38);
+    outline-offset: 2px;
+  }
+
+  .drop-title {
+    color: var(--accent-dark);
+    font-weight: 650;
+  }
+
+  #fileMeta {
+    max-width: 100%;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+    word-break: break-all;
+  }
+
+  .control-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .control {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .control > label {
+    color: #655e53;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  input[type="number"],
+  select {
+    width: 100%;
+    height: 40px;
+    border: 1px solid #d5cebe;
+    border-radius: 9px;
+    background: #fffdf9;
+    padding: 0 10px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="number"]::placeholder { color: #aaa295; }
+
+  input[type="number"]:focus,
+  select:focus {
+    outline: 2px solid rgba(200, 85, 61, 0.28);
+    outline-offset: 0;
+    border-color: var(--accent);
+  }
+
+  input:disabled,
+  select:disabled {
+    opacity: 0.55;
+    background: #f1ede4;
+    cursor: not-allowed;
+  }
+
+  .check {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    color: #3b352d;
+    font-size: 13px;
+    line-height: 1.45;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .check input {
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--accent);
+    flex: none;
+  }
+
+  .std-note {
+    border: 1px solid rgba(200, 85, 61, 0.35);
+    border-radius: 9px;
+    background: #fff3ee;
+    padding: 9px 11px;
+    color: #8a3a27;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .info-box {
+    padding: 12px 14px;
+    border: 1px solid #e4dccb;
+    border-radius: 11px;
+    background: #f7f3ea;
+  }
+
+  .box-label {
+    display: block;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 7px;
+  }
+
+  .info-cell {
+    min-width: 0;
+    padding: 7px 8px;
+    border: 1px solid #e7dfce;
+    border-radius: 8px;
+    background: #fffdf8;
+  }
+
+  .info-cell.wide { grid-column: 1 / -1; }
+
+  .info-cell > span {
+    display: block;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  .info-cell strong {
+    display: block;
+    margin-top: 1px;
+    color: #2a251f;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .info-cell.output { background: #f3eee3; }
+
+  .info-cell.output strong {
+    color: #28241d;
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 21px;
+    line-height: 1.3;
+  }
+
+  .info-cell.formula strong {
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .status {
+    min-height: 19px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .status.muted { color: var(--muted); }
+  .status.success { color: var(--good); }
+  .status.error { color: var(--bad); }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .preview-card {
+    padding: 16px;
+    min-width: 0;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .meta {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .hint {
+    margin: -2px 0 10px;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+
+  .panel-hint {
+    margin: -4px 0 0;
+    font-size: 11.5px;
+  }
+
+  .preview-box {
+    position: relative;
+    height: clamp(270px, 46vh, 520px);
+    border: 1px solid #ddd4c3;
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: #f8f5ee;
+  }
+
+  .checker {
+    background-image: conic-gradient(#ebe4d6 25%, transparent 0 50%, #ebe4d6 0 75%, transparent 0);
+    background-size: 16px 16px;
+  }
+
+  .preview-box canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  #previewCanvas { image-rendering: pixelated; }
+
+  .preview-notice {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    border-radius: 0;
+    background: rgba(248, 245, 238, 0.62);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .preview-notice.error { color: var(--bad); }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+  }
+
+  .actions .meta { max-width: 65%; }
+
+  button.primary {
+    appearance: none;
+    border: 0;
+    border-radius: 9px;
+    background: var(--ink);
+    padding: 10px 22px;
+    color: #fffdf7;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  button.primary:hover:not(:disabled) { background: var(--accent-dark); }
+  button.primary:active:not(:disabled) { transform: translateY(1px); }
+  button.primary:disabled { opacity: 0.32; cursor: not-allowed; }
+  button.primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .foot {
+    margin: -2px 2px 0;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel {
+      position: static;
+      max-height: none;
+      overflow: visible;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .app { padding: 18px 14px 32px; }
+    .topbar { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .topbar h1 { font-size: 23px; }
+    .top-actions { width: 100%; justify-content: flex-start; }
+    .tool-link { min-height: 44px; padding: 9px 14px; font-size: 13px; }
+    input[type="number"], select { height: 46px; font-size: 16px; }
+    .drop { min-height: 96px; padding: 16px; }
+    .drop-title { font-size: 16px; }
+    .check { gap: 10px; font-size: 14px; }
+    .check input { width: 20px; height: 20px; margin-top: 2px; }
+    .preview-box { height: clamp(240px, 64vw, 380px); }
+    .actions { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; }
+    .actions .meta { max-width: none; }
+    button.primary { width: 100%; min-height: 52px; padding: 14px 20px; font-size: 16px; }
+    .foot { font-size: 12px; }
+  }
+
+  @media (max-width: 640px) {
+    .app { padding: 16px 12px 28px; }
+    .topbar h1 { font-size: 22px; }
+    .preview-box { height: 260px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div>
+      <h1><span class="pixel-mark" aria-hidden="true"></span>泰拉瑞亚物块分割工具</h1>
+      <p class="subtitle">把完整像素图切成 18×18 多格物块：左上 16×16 内容，右 / 下各 2px 透明间隔。</p>
+    </div>
+    <div class="top-actions">
+      <a class="tool-link" href="./index.html">← 像素画转换器</a>
+      <a class="tool-link" href="./sheet.html">序列帧拼接 →</a>
+      <span class="badge">本地工具 · 无外部依赖</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel card" aria-label="分割设置与参数">
+      <h2>分割设置</h2>
+
+      <label class="drop">
+        <input id="fileInput" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+        <span class="drop-title">选择 / 更换图片</span>
+        <span id="fileMeta">PNG · JPG · WebP · GIF</span>
+      </label>
+
+      <div class="control">
+        <label for="inputMode">输入模式</label>
+        <select id="inputMode">
+          <option value="raw" selected>raw（未分割整图）</option>
+          <option value="padded">padded（已带间隔）</option>
+        </select>
+      </div>
+
+      <div class="control-row">
+        <div class="control">
+          <label for="vAlign">垂直对齐</label>
+          <select id="vAlign">
+            <option value="bottom" selected>bottom（从底部向上 / 贴底）</option>
+            <option value="top">top（从顶部向下）</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="hAlign">水平对齐</label>
+          <select id="hAlign">
+            <option value="left" selected>left（从左向右）</option>
+            <option value="right">right（从右向左）</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="modeHint" class="hint panel-hint" hidden>padded 模式按当前 step 解析已带间隔的输入，格子内容取每格左上 cell×cell；对齐选项不生效。</p>
+
+      <div class="control-row">
+        <div class="control">
+          <label for="cell">内容格 cell</label>
+          <input id="cell" type="number" min="1" max="64" step="1" value="16" inputmode="numeric">
+        </div>
+        <div class="control">
+          <label for="pad">间隔 pad</label>
+          <input id="pad" type="number" min="0" max="8" step="1" value="2" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="control-row">
+        <div class="control">
+          <label for="extraCols">额外空列 extraCols</label>
+          <input id="extraCols" type="number" min="0" max="8" step="1" value="0" inputmode="numeric">
+        </div>
+        <div class="control">
+          <label for="extraRows">额外空行 extraRows</label>
+          <input id="extraRows" type="number" min="0" max="8" step="1" value="0" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="control">
+        <label for="threshold">透明阈值（alpha ≥ 阈值保留）</label>
+        <input id="threshold" type="number" min="0" max="255" step="1" value="128" inputmode="numeric">
+      </div>
+
+      <label class="check">
+        <input id="gridLines" type="checkbox" checked>
+        预览显示网格线（18×18 分区，不影响导出）
+      </label>
+
+      <div id="stdNote" class="std-note" hidden></div>
+
+      <div class="info-box">
+        <span class="box-label">分割结果</span>
+        <div class="info-grid">
+          <div class="info-cell">
+            <span>原尺寸</span>
+            <strong id="srcSize">—</strong>
+          </div>
+          <div class="info-cell">
+            <span>使用格数 usedCols × usedRows</span>
+            <strong id="usedGrid">—</strong>
+          </div>
+          <div class="info-cell">
+            <span>最终格数 cols × rows</span>
+            <strong id="finalGrid">—</strong>
+          </div>
+          <div class="info-cell">
+            <span>步进 step</span>
+            <strong id="stepSize">—</strong>
+          </div>
+          <div class="info-cell wide output">
+            <span>输出尺寸 outW × outH</span>
+            <strong id="outputSize">—</strong>
+          </div>
+          <div class="info-cell wide formula">
+            <span>尺寸与映射公式</span>
+            <strong id="formula">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="status" class="status muted" role="status" aria-live="polite">请选择图片开始分割。</div>
+    </aside>
+
+    <section class="stage" aria-label="输出预览与导出">
+      <article class="preview-card card">
+        <div class="card-head">
+          <h2>输出预览</h2>
+          <span id="previewMeta" class="meta">—</span>
+        </div>
+        <div class="preview-box checker">
+          <canvas id="previewCanvas" width="1" height="1" aria-label="物块分割输出预览"></canvas>
+          <div id="previewNotice" class="preview-notice">请选择图片</div>
+        </div>
+      </article>
+
+      <div class="actions card">
+        <span id="outMeta" class="meta">最终输出尺寸会显示在这里</span>
+        <button id="exportBtn" class="primary" type="button" disabled>导出 PNG</button>
+      </div>
+
+      <p class="foot">每格 step = cell + pad：左上 cell×cell 放内容，右侧、底部各 pad 透明；额外空列 / 空行追加在右侧 / 底部，不移动已放入的内容。透明阈值默认 128：alpha ≥ 阈值保留并输出 255，否则 alpha = 0。导出直接用 ImageData 写入 outW×outH 画布，不缩放、不插值、不包含网格线。</p>
+    </section>
+  </main>
+</div>
+
+<noscript>此工具需要启用 JavaScript 才能运行。</noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  var LIMITS = { side: 32767, pixels: 16777216 };
+  var STD_CELL = 16;
+  var STD_PAD = 2;
+  var CELL_MAX = 64;
+  var PAD_MAX = 8;
+  var EXTRA_MAX = 8;
+
+  var el = {
+    fileInput: document.getElementById("fileInput"),
+    fileMeta: document.getElementById("fileMeta"),
+    inputMode: document.getElementById("inputMode"),
+    vAlign: document.getElementById("vAlign"),
+    hAlign: document.getElementById("hAlign"),
+    cell: document.getElementById("cell"),
+    pad: document.getElementById("pad"),
+    extraCols: document.getElementById("extraCols"),
+    extraRows: document.getElementById("extraRows"),
+    threshold: document.getElementById("threshold"),
+    gridLines: document.getElementById("gridLines"),
+    stdNote: document.getElementById("stdNote"),
+    modeHint: document.getElementById("modeHint"),
+    srcSize: document.getElementById("srcSize"),
+    usedGrid: document.getElementById("usedGrid"),
+    finalGrid: document.getElementById("finalGrid"),
+    stepSize: document.getElementById("stepSize"),
+    outputSize: document.getElementById("outputSize"),
+    formula: document.getElementById("formula"),
+    status: document.getElementById("status"),
+    previewCanvas: document.getElementById("previewCanvas"),
+    previewMeta: document.getElementById("previewMeta"),
+    previewNotice: document.getElementById("previewNotice"),
+    outMeta: document.getElementById("outMeta"),
+    exportBtn: document.getElementById("exportBtn")
+  };
+
+  var state = {
+    source: null,
+    name: "",
+    loadSeq: 0
+  };
+
+  function setStatus(text, kind) {
+    el.status.textContent = text;
+    el.status.className = "status " + (kind || "muted");
+  }
+
+  function closeImage(image) {
+    if (image && typeof image.close === "function") {
+      try { image.close(); } catch (e) { /* noop */ }
+    }
+  }
+
+  function decodeImage(file) {
+    return new Promise(function (resolve, reject) {
+      function loadWithElement() {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(url);
+          reject(new Error("图片解码失败"));
+        };
+        img.src = url;
+      }
+
+      if (typeof createImageBitmap === "function") {
+        createImageBitmap(file).then(resolve, loadWithElement);
+      } else {
+        loadWithElement();
+      }
+    });
+  }
+
+  function readInt(input, min, max) {
+    var raw = String(input.value).trim();
+    if (!/^\d+$/.test(raw)) return null;
+    var value = Number(raw);
+    if (!Number.isSafeInteger(value) || value < min || value > max) return null;
+    return value;
+  }
+
+  function updateFileMeta() {
+    if (state.source) {
+      el.fileMeta.textContent = state.name + " · " + state.source.w + " × " + state.source.h;
+    } else {
+      el.fileMeta.textContent = "PNG · JPG · WebP · GIF";
+    }
+  }
+
+  function buildFormula(a) {
+    var lines = [];
+    lines.push("step = cell + pad = " + a.cell + " + " + a.pad + " = " + a.step);
+
+    if (a.mode === "raw") {
+      lines.push("usedCols = ceil(srcW / cell) = ceil(" + a.srcW + " / " + a.cell + ") = " + a.usedCols);
+      lines.push("usedRows = ceil(srcH / cell) = ceil(" + a.srcH + " / " + a.cell + ") = " + a.usedRows);
+    } else {
+      lines.push("usedCols = ceil(srcW / step) = ceil(" + a.srcW + " / " + a.step + ") = " + a.usedCols);
+      lines.push("usedRows = ceil(srcH / step) = ceil(" + a.srcH + " / " + a.step + ") = " + a.usedRows);
+    }
+
+    lines.push("cols = usedCols + extraCols = " + a.usedCols + " + " + a.extraCols + " = " + a.cols);
+    lines.push("rows = usedRows + extraRows = " + a.usedRows + " + " + a.extraRows + " = " + a.rows);
+    lines.push("outW = cols × step = " + a.cols + " × " + a.step + " = " + a.outW);
+    lines.push("outH = rows × step = " + a.rows + " × " + a.step + " = " + a.outH);
+
+    if (a.mode === "raw") {
+      if (a.hAlign === "left") {
+        lines.push("c = floor(sx / " + a.cell + ")，lx = sx % " + a.cell);
+      } else {
+        lines.push("c = " + (a.usedCols - 1) + " − floor((" + (a.srcW - 1) + " − sx) / " + a.cell + ")");
+        lines.push("lx = " + (a.cell - 1) + " − ((" + (a.srcW - 1) + " − sx) % " + a.cell + ")");
+      }
+
+      if (a.vAlign === "top") {
+        lines.push("r = floor(sy / " + a.cell + ")，ly = sy % " + a.cell);
+      } else {
+        lines.push("r = " + (a.usedRows - 1) + " − floor((" + (a.srcH - 1) + " − sy) / " + a.cell + ")");
+        lines.push("ly = " + (a.cell - 1) + " − ((" + (a.srcH - 1) + " − sy) % " + a.cell + ")");
+      }
+
+      lines.push("dx = c × " + a.step + " + lx，dy = r × " + a.step + " + ly");
+    } else {
+      lines.push("c = floor(sx / " + a.step + ")，lx = sx % " + a.step);
+      lines.push("r = floor(sy / " + a.step + ")，ly = sy % " + a.step);
+      lines.push("仅当 lx < " + a.cell + " 且 ly < " + a.cell + " 时保留；padded 模式对齐不生效");
+      lines.push("dx = c × " + a.step + " + lx，dy = r × " + a.step + " + ly");
+    }
+
+    if (a.extraCols > 0 || a.extraRows > 0) {
+      lines.push("额外空列 / 空行追加在右侧 / 底部；已有内容位置不变");
+    }
+
+    return lines.join("\n");
+  }
+
+  function analyze() {
+    var src = state.source;
+    var mode = el.inputMode.value === "padded" ? "padded" : "raw";
+    var vAlign = el.vAlign.value === "top" ? "top" : "bottom";
+    var hAlign = el.hAlign.value === "right" ? "right" : "left";
+    var cell = readInt(el.cell, 1, CELL_MAX);
+    var pad = readInt(el.pad, 0, PAD_MAX);
+    var extraCols = readInt(el.extraCols, 0, EXTRA_MAX);
+    var extraRows = readInt(el.extraRows, 0, EXTRA_MAX);
+    var threshold = readInt(el.threshold, 0, 255);
+
+    var a = {
+      kind: "empty",
+      mode: mode,
+      vAlign: vAlign,
+      hAlign: hAlign,
+      cell: cell,
+      pad: pad,
+      extraCols: extraCols,
+      extraRows: extraRows,
+      threshold: threshold,
+      gridLines: el.gridLines.checked,
+      nonStandard: cell !== null && pad !== null && (cell !== STD_CELL || pad !== STD_PAD),
+      usedCols: null,
+      usedRows: null,
+      cols: null,
+      rows: null,
+      step: null,
+      outW: null,
+      outH: null,
+      srcW: src ? src.w : 0,
+      srcH: src ? src.h : 0,
+      formula: "",
+      message: "",
+      notice: ""
+    };
+
+    if (!src) {
+      a.message = "请选择图片开始分割。";
+      a.notice = "请选择图片";
+      return a;
+    }
+
+    if (cell === null) {
+      a.kind = "param";
+      a.message = "内容格 cell 需为 1–64 的整数。";
+      a.notice = "cell 参数无效，无法预览";
+      return a;
+    }
+    if (pad === null) {
+      a.kind = "param";
+      a.message = "间隔 pad 需为 0–8 的整数。";
+      a.notice = "pad 参数无效，无法预览";
+      return a;
+    }
+    if (extraCols === null) {
+      a.kind = "param";
+      a.message = "额外空列 extraCols 需为 0–8 的整数。";
+      a.notice = "extraCols 参数无效，无法预览";
+      return a;
+    }
+    if (extraRows === null) {
+      a.kind = "param";
+      a.message = "额外空行 extraRows 需为 0–8 的整数。";
+      a.notice = "extraRows 参数无效，无法预览";
+      return a;
+    }
+
+    a.step = cell + pad;
+
+    if (mode === "raw") {
+      a.usedCols = Math.ceil(src.w / cell);
+      a.usedRows = Math.ceil(src.h / cell);
+    } else {
+      a.usedCols = Math.ceil(src.w / a.step);
+      a.usedRows = Math.ceil(src.h / a.step);
+    }
+
+    a.cols = a.usedCols + extraCols;
+    a.rows = a.usedRows + extraRows;
+    a.outW = a.cols * a.step;
+    a.outH = a.rows * a.step;
+    a.formula = buildFormula(a);
+
+    if (threshold === null) {
+      a.kind = "param";
+      a.message = "透明阈值需为 0–255 的整数。";
+      a.notice = "透明阈值无效，无法预览";
+      return a;
+    }
+
+    if (a.outW > LIMITS.side || a.outH > LIMITS.side ||
+        a.outW * a.outH > LIMITS.pixels) {
+      a.kind = "tooLarge";
+      a.message = "输出尺寸过大（上限：单边 32767 px，总像素 16,777,216）。请调小 cell / pad、减少额外空行空列或缩小图片。";
+      a.notice = "输出尺寸过大，无法预览";
+      return a;
+    }
+
+    a.kind = "ok";
+    return a;
+  }
+
+  function makeImageData(w, h) {
+    if (typeof ImageData === "function") {
+      try { return new ImageData(w, h); } catch (e) { /* fallback */ }
+    }
+    var canvas = document.createElement("canvas");
+    var ctx = canvas.getContext("2d");
+    return ctx.createImageData(w, h);
+  }
+
+  function buildOutput(a) {
+    var src = state.source;
+    var sd = src.data.data;
+    var sw = src.w;
+    var sh = src.h;
+    var out = makeImageData(a.outW, a.outH);
+    var od = out.data;
+    var threshold = a.threshold;
+
+    if (a.mode === "raw") {
+      var xDest = new Int32Array(sw);
+      var yDest = new Int32Array(sh);
+      var sx, sy, c, lx, r, ly, idx;
+
+      for (sx = 0; sx < sw; sx++) {
+        if (a.hAlign === "left") {
+          c = Math.floor(sx / a.cell);
+          lx = sx % a.cell;
+        } else {
+          var fromRight = sw - 1 - sx;
+          c = a.usedCols - 1 - Math.floor(fromRight / a.cell);
+          lx = a.cell - 1 - (fromRight % a.cell);
+        }
+        xDest[sx] = c * a.step + lx;
+      }
+
+      for (sy = 0; sy < sh; sy++) {
+        if (a.vAlign === "top") {
+          r = Math.floor(sy / a.cell);
+          ly = sy % a.cell;
+        } else {
+          var fromBottom = sh - 1 - sy;
+          r = a.usedRows - 1 - Math.floor(fromBottom / a.cell);
+          ly = a.cell - 1 - (fromBottom % a.cell);
+        }
+        yDest[sy] = r * a.step + ly;
+      }
+
+      for (sy = 0; sy < sh; sy++) {
+        var srcBase = sy * sw * 4;
+        var dstBase = yDest[sy] * a.outW * 4;
+        for (sx = 0; sx < sw; sx++) {
+          idx = srcBase + sx * 4;
+          if (sd[idx + 3] < threshold) continue;
+          var di = dstBase + xDest[sx] * 4;
+          od[di] = sd[idx];
+          od[di + 1] = sd[idx + 1];
+          od[di + 2] = sd[idx + 2];
+          od[di + 3] = 255;
+        }
+      }
+    } else {
+      var px, py, cellX, cellY, col, row, srcIdx, dstIdx;
+      for (py = 0; py < sh; py++) {
+        row = Math.floor(py / a.step);
+        cellY = py % a.step;
+        if (cellY >= a.cell) continue;
+        for (px = 0; px < sw; px++) {
+          cellX = px % a.step;
+          if (cellX >= a.cell) continue;
+          srcIdx = (py * sw + px) * 4;
+          if (sd[srcIdx + 3] < threshold) continue;
+          col = Math.floor(px / a.step);
+          dstIdx = ((row * a.step + cellY) * a.outW + col * a.step + cellX) * 4;
+          od[dstIdx] = sd[srcIdx];
+          od[dstIdx + 1] = sd[srcIdx + 1];
+          od[dstIdx + 2] = sd[srcIdx + 2];
+          od[dstIdx + 3] = 255;
+        }
+      }
+    }
+
+    return out;
+  }
+
+  function drawGrid(ctx, a) {
+    ctx.save();
+    ctx.fillStyle = "rgba(200, 85, 61, 0.88)";
+    var x, y;
+
+    for (x = a.step; x < a.outW; x += a.step) {
+      ctx.fillRect(x, 0, 1, a.outH);
+    }
+    for (y = a.step; y < a.outH; y += a.step) {
+      ctx.fillRect(0, y, a.outW, 1);
+    }
+
+    /* 外边框 */
+    ctx.fillRect(0, 0, a.outW, 1);
+    ctx.fillRect(0, a.outH - 1, a.outW, 1);
+    ctx.fillRect(0, 0, 1, a.outH);
+    ctx.fillRect(a.outW - 1, 0, 1, a.outH);
+    ctx.restore();
+  }
+
+  function drawPreview(a, out) {
+    var canvas = el.previewCanvas;
+    canvas.width = a.outW;
+    canvas.height = a.outH;
+    var ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.putImageData(out, 0, 0);
+    if (a.gridLines) drawGrid(ctx, a);
+  }
+
+  function clearPreview() {
+    if (el.previewCanvas.width !== 1 || el.previewCanvas.height !== 1) {
+      el.previewCanvas.width = 1;
+      el.previewCanvas.height = 1;
+    }
+  }
+
+  function syncControls(a) {
+    var padded = a.mode === "padded";
+    el.vAlign.disabled = padded;
+    el.hAlign.disabled = padded;
+    el.modeHint.hidden = !padded;
+
+    if (a.nonStandard) {
+      el.stdNote.hidden = false;
+      el.stdNote.textContent = "非标准参数：cell = " + a.cell + "，pad = " + a.pad +
+        "（标准为 cell = 16、pad = 2，step = 18）。";
+    } else {
+      el.stdNote.hidden = true;
+      el.stdNote.textContent = "";
+    }
+  }
+
+  function renderInfo(a) {
+    el.srcSize.textContent = a.srcW ? a.srcW + " × " + a.srcH : "—";
+    el.usedGrid.textContent = a.usedCols !== null
+      ? a.usedCols + " × " + a.usedRows
+      : "—";
+    el.finalGrid.textContent = a.cols !== null
+      ? a.cols + " × " + a.rows
+      : "—";
+    el.stepSize.textContent = a.step !== null ? String(a.step) : "—";
+    el.outputSize.textContent = a.outW !== null
+      ? a.outW + " × " + a.outH
+      : "—";
+    el.formula.textContent = a.formula || "—";
+  }
+
+  function renderOutput(a) {
+    if (a.kind === "ok") {
+      try {
+        var out = buildOutput(a);
+        drawPreview(a, out);
+        el.previewMeta.textContent = a.outW + " × " + a.outH + " px";
+        el.previewNotice.hidden = true;
+        el.previewNotice.textContent = "";
+        el.previewNotice.className = "preview-notice";
+        el.outMeta.textContent = "最终输出 " + a.outW + " × " + a.outH + " px · " +
+          a.cols + " × " + a.rows + " 格";
+        el.exportBtn.disabled = false;
+        setStatus("已就绪：" + a.srcW + " × " + a.srcH + " → " + a.outW + " × " + a.outH +
+          "（" + a.cols + " × " + a.rows + " 格）。", "success");
+      } catch (err) {
+        clearPreview();
+        el.previewMeta.textContent = "—";
+        el.previewNotice.hidden = false;
+        el.previewNotice.textContent = "渲染失败：输出尺寸可能超出浏览器画布限制";
+        el.previewNotice.className = "preview-notice error";
+        el.outMeta.textContent = "渲染失败，无法导出";
+        el.exportBtn.disabled = true;
+        setStatus("渲染失败：输出尺寸可能超出浏览器画布限制。", "error");
+      }
+      return;
+    }
+
+    clearPreview();
+    el.previewMeta.textContent = "—";
+    el.previewNotice.hidden = false;
+    el.previewNotice.textContent = a.notice || "无法预览";
+    el.previewNotice.className = "preview-notice" +
+      (a.kind === "empty" ? "" : " error");
+
+    if (a.kind === "empty") {
+      el.outMeta.textContent = "最终输出尺寸会显示在这里";
+      setStatus(a.message, "muted");
+    } else if (a.kind === "param") {
+      el.outMeta.textContent = "参数无效，无法导出";
+      setStatus(a.message, "error");
+    } else if (a.kind === "tooLarge") {
+      el.outMeta.textContent = "输出尺寸过大，无法导出";
+      setStatus(a.message, "error");
+    } else {
+      el.outMeta.textContent = "无法预览";
+      setStatus(a.message || "无法预览。", "error");
+    }
+    el.exportBtn.disabled = true;
+  }
+
+  function updateAll() {
+    var a = analyze();
+    updateFileMeta();
+    syncControls(a);
+    renderInfo(a);
+    renderOutput(a);
+    return a;
+  }
+
+  async function loadFile(file) {
+    var seq = ++state.loadSeq;
+    el.fileInput.disabled = true;
+    el.fileMeta.textContent = "正在读取…";
+    setStatus("正在读取图片…", "muted");
+
+    var image = null;
+    try {
+      image = await decodeImage(file);
+      if (seq !== state.loadSeq) {
+        closeImage(image);
+        el.fileInput.disabled = false;
+        return;
+      }
+
+      var w = image.width || image.naturalWidth || 0;
+      var h = image.height || image.naturalHeight || 0;
+      if (!w || !h) throw new Error("图片尺寸无效");
+      if (w > LIMITS.side || h > LIMITS.side) {
+        throw new Error("原图单边超过 " + LIMITS.side + " px");
+      }
+
+      var canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("浏览器无法创建画布");
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(image, 0, 0);
+      var imageData = ctx.getImageData(0, 0, w, h);
+      closeImage(image);
+      image = null;
+
+      state.source = { w: w, h: h, data: imageData };
+      state.name = file.name;
+      el.fileInput.disabled = false;
+      updateAll();
+    } catch (err) {
+      if (image) closeImage(image);
+      if (seq !== state.loadSeq) {
+        el.fileInput.disabled = false;
+        return;
+      }
+      el.fileInput.disabled = false;
+      updateAll();
+      setStatus("无法读取图片：" + file.name +
+        (err && err.message ? "（" + err.message + "）" : "") +
+        "；" + (state.source ? "已保留当前图片。" : "请重试。"), "error");
+    }
+  }
+
+  function exportPNG() {
+    var a = analyze();
+    if (a.kind !== "ok") return;
+
+    var out;
+    try {
+      out = buildOutput(a);
+    } catch (err) {
+      setStatus("导出失败：输出尺寸可能超出浏览器画布限制。", "error");
+      return;
+    }
+
+    var canvas = document.createElement("canvas");
+    canvas.width = a.outW;
+    canvas.height = a.outH;
+    var ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.putImageData(out, 0, 0);
+
+    el.exportBtn.disabled = true;
+    canvas.toBlob(function (blob) {
+      el.exportBtn.disabled = false;
+      if (!blob) {
+        setStatus("导出失败：浏览器无法生成 PNG。", "error");
+        return;
+      }
+
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = "tilesplit_" + a.cols + "x" + a.rows + "_" + a.outW + "x" + a.outH + ".png";
+      link.rel = "noopener";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(function () {
+        if (link.parentNode) link.parentNode.removeChild(link);
+        URL.revokeObjectURL(url);
+      }, 15000);
+      setStatus("已导出 PNG：" + a.outW + " × " + a.outH + "（" + a.cols + " × " + a.rows + " 格）。", "success");
+    }, "image/png");
+  }
+
+  el.fileInput.addEventListener("change", function () {
+    var file = el.fileInput.files && el.fileInput.files[0];
+    el.fileInput.value = "";
+    if (file) loadFile(file);
+  });
+
+  el.inputMode.addEventListener("change", updateAll);
+
+  var selects = [el.vAlign, el.hAlign];
+  selects.forEach(function (select) {
+    select.addEventListener("change", updateAll);
+  });
+
+  var numbers = [el.cell, el.pad, el.extraCols, el.extraRows, el.threshold];
+  numbers.forEach(function (input) {
+    input.addEventListener("input", updateAll);
+    input.addEventListener("change", updateAll);
+  });
+
+  el.gridLines.addEventListener("change", updateAll);
+  el.exportBtn.addEventListener("click", exportPNG);
+
+  el.previewCanvas.width = 1;
+  el.previewCanvas.height = 1;
+  updateAll();
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 {
   "name": "像素画转换器",
   "short_name": "像素画",
-  "description": "本地像素画转换工具：上传图片，按感知空间量化颜色，导出硬透明 PNG。",
+  "description": "像素画转换工具：上传图片，按感知空间量化颜色，导出硬透明 PNG。打开 https://cazaya.github.io/pixel-art-tool/ 进入；序列帧拼接在 https://cazaya.github.io/pixel-art-tool/sheet.html 。首次需联网，之后可离线使用。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
