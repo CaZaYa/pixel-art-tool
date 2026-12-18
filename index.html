@@ -29,7 +29,11 @@
 
   * { box-sizing: border-box; }
 
+  [hidden] { display: none !important; }
+
   html { color-scheme: light; }
+
+  body.modal-open { overflow: hidden; }
 
   body {
     margin: 0;
@@ -537,16 +541,21 @@
   }
 
   .swatch {
+    appearance: none;
     position: relative;
     display: block;
     flex: none;
     width: 30px;
     height: 30px;
+    margin: 0;
+    padding: 0;
     border: 1px solid rgba(25, 22, 17, 0.18);
     border-radius: 7px;
+    background-color: transparent;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
     cursor: pointer;
     overflow: hidden;
+    touch-action: manipulation;
     transition: transform 0.12s ease, box-shadow 0.12s ease;
   }
 
@@ -555,21 +564,9 @@
     box-shadow: 0 2px 6px rgba(30, 26, 18, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
   }
 
-  .swatch:focus-within {
+  .swatch:focus-visible {
     outline: 2px solid rgba(200, 85, 61, 0.45);
     outline-offset: 2px;
-  }
-
-  .swatch input[type="color"] {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    opacity: 0;
-    cursor: pointer;
   }
 
   .palette-empty {
@@ -611,6 +608,345 @@
     color: var(--muted);
     font-size: 11.5px;
     line-height: 1.6;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(27, 26, 23, 0.56);
+    overscroll-behavior: contain;
+  }
+
+  .modal-card {
+    width: min(440px, 100%);
+    max-height: min(88vh, 780px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    box-shadow: 0 18px 50px rgba(20, 17, 12, 0.32);
+  }
+
+  .modal-card:focus { outline: none; }
+
+  .modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .modal-head h2 {
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+  }
+
+  .icon-btn {
+    appearance: none;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fffdf9;
+    color: #4a4338;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .icon-btn:hover { border-color: var(--accent); background: #fff7ef; }
+  .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .modal-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 9px 16px;
+    border: 1px solid #d5cebe;
+    border-radius: 9px;
+    background: #fffdf9;
+    color: #3b352d;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+
+  .modal-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #fff7ef;
+    color: var(--accent-dark);
+  }
+
+  .modal-btn.solid {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fffdf7;
+  }
+
+  .modal-btn.solid:hover:not(:disabled) {
+    border-color: var(--accent-dark);
+    background: var(--accent-dark);
+    color: #fffdf7;
+  }
+
+  .modal-btn:disabled { opacity: 0.45; cursor: wait; }
+  .modal-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .native-pick {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 9px 14px;
+    border: 1px solid #d5cebe;
+    border-radius: 9px;
+    background: #fffdf9;
+    color: #3b352d;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+
+  .native-pick input[type="color"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .native-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .picker-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    background: #faf7f0;
+  }
+
+  .picker-preview {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border: 1px solid rgba(25, 22, 17, 0.18);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  }
+
+  .picker-hero-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .picker-hero-text strong {
+    color: #28241d;
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 21px;
+    letter-spacing: 0.02em;
+  }
+
+  .picker-hero-text .meta { line-height: 1.4; }
+
+  .picker-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .picker-field > label,
+  .picker-field > span {
+    color: #655e53;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .picker-field input[type="text"] {
+    width: 100%;
+    height: 44px;
+    border: 1px solid #d5cebe;
+    border-radius: 9px;
+    background: #fffdf9;
+    padding: 0 10px;
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .picker-field input[type="text"]:focus {
+    outline: 2px solid rgba(200, 85, 61, 0.28);
+    border-color: var(--accent);
+  }
+
+  .picker-rgb {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 10px;
+  }
+
+  .picker-slider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+  }
+
+  .picker-slider > span {
+    flex: none;
+    width: 56px;
+    color: #655e53;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .picker-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .picker-actions-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .modal-hint {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  .install-status {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid #e4dccb;
+    border-radius: 10px;
+    background: #f7f3ea;
+    color: #4a4338;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+
+  .install-main {
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .modal-section-title {
+    margin: 0 0 8px;
+    color: #4a4338;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .install-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .install-methods li {
+    padding: 9px 11px;
+    border: 1px solid var(--line-soft);
+    border-radius: 9px;
+    background: #fffdf8;
+    color: #4a4338;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .install-methods strong {
+    display: block;
+    margin-bottom: 2px;
+    color: #2e2a23;
+    font-size: 12.5px;
+    font-weight: 650;
+  }
+
+  .install-url { margin-top: 12px; }
+
+  .install-url label {
+    display: block;
+    margin-bottom: 6px;
+    color: #655e53;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .install-url-line {
+    display: flex;
+    gap: 8px;
+  }
+
+  .install-url-line input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    border: 1px solid #d5cebe;
+    border-radius: 9px;
+    background: #fffdf9;
+    padding: 0 10px;
+    color: var(--ink);
+    font-size: 12.5px;
+  }
+
+  .install-url-line input:focus {
+    outline: 2px solid rgba(200, 85, 61, 0.28);
+    border-color: var(--accent);
+  }
+
+  .install-copy-status {
+    display: block;
+    min-height: 18px;
+    margin-top: 4px;
   }
 
   .sr-only {
@@ -657,11 +993,25 @@
     .mini-group { padding: 13px; }
     .mini-btn { min-height: 44px; padding: 9px 12px; font-size: 13px; }
     .inline-control label { font-size: 13px; }
-    .swatch { width: 36px; height: 36px; }
+    .swatch { width: 44px; height: 44px; }
     .actions { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; }
     .actions .meta { max-width: none; }
     button.primary { width: 100%; min-height: 52px; padding: 14px 20px; font-size: 16px; }
     .foot { font-size: 12px; }
+    .modal-backdrop { align-items: flex-end; padding: 0; }
+    .modal-card {
+      width: 100%;
+      max-height: 88vh;
+      border-radius: 16px 16px 0 0;
+      padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+    }
+    .modal-btn,
+    .native-pick,
+    .icon-btn { min-height: 44px; }
+    .icon-btn { width: 44px; height: 44px; }
+    .picker-actions { align-items: stretch; }
+    .picker-actions .native-pick { width: 100%; }
+    .picker-actions-right { justify-content: flex-end; width: 100%; }
   }
 
   @media (max-width: 640px) {
@@ -679,10 +1029,10 @@
       <p class="subtitle">上传图片，设置像素块与颜色数，导出硬透明 PNG。</p>
     </div>
     <div class="top-actions">
-      <button id="installBtn" class="install-btn" type="button" hidden>安装到桌面</button>
+      <button id="installBtn" class="install-btn" type="button" aria-haspopup="dialog" title="安装到桌面或查看其他安装方式">安装 / 帮助</button>
       <a class="tool-link" href="./sheet.html">序列帧拼接 →</a>
       <a class="tool-link" href="./tilesplit.html">物块分割 →</a>
-      <span class="badge">离线 PWA · 无外部依赖</span>
+      <span id="pwaBadge" class="badge">离线 PWA · 无外部依赖</span>
     </div>
   </header>
 
@@ -836,6 +1186,79 @@
   </main>
 </div>
 
+<div id="pickerBackdrop" class="modal-backdrop" hidden>
+  <div class="modal-card picker-modal" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="pickerTitle">修改调色板颜色</h2>
+      <button id="pickerClose" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="picker-hero">
+      <span id="pickerPreview" class="picker-preview" aria-hidden="true"></span>
+      <div class="picker-hero-text">
+        <strong id="pickerHexLabel">#000000</strong>
+        <span class="meta">拖动滑块或输入 HEX，结果实时预览</span>
+      </div>
+    </div>
+    <div class="picker-field">
+      <label for="pickerHex">HEX 颜色</label>
+      <input id="pickerHex" type="text" maxlength="7" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="#RRGGBB">
+    </div>
+    <div class="picker-rgb">
+      <div class="picker-slider">
+        <span>R <output id="pickerRVal">0</output></span>
+        <input id="pickerR" type="range" min="0" max="255" step="1" value="0" aria-label="红色通道">
+      </div>
+      <div class="picker-slider">
+        <span>G <output id="pickerGVal">0</output></span>
+        <input id="pickerG" type="range" min="0" max="255" step="1" value="0" aria-label="绿色通道">
+      </div>
+      <div class="picker-slider">
+        <span>B <output id="pickerBVal">0</output></span>
+        <input id="pickerB" type="range" min="0" max="255" step="1" value="0" aria-label="蓝色通道">
+      </div>
+    </div>
+    <div class="picker-actions">
+      <label class="native-pick" title="使用浏览器自带的取色器（部分系统浏览器不支持）">
+        系统取色器
+        <input id="pickerNative" type="color" value="#000000" aria-label="使用系统取色器">
+      </label>
+      <div class="picker-actions-right">
+        <button id="pickerCancel" class="modal-btn" type="button">取消</button>
+        <button id="pickerApply" class="modal-btn solid" type="button">完成</button>
+      </div>
+    </div>
+    <p class="modal-hint">“系统取色器”依赖浏览器原生控件；如果没有反应，直接拖动 R / G / B 滑块或输入 HEX 即可，内置取色器不依赖系统控件。</p>
+  </div>
+</div>
+
+<div id="installBackdrop" class="modal-backdrop" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="installTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="installTitle">安装到手机 / 桌面</h2>
+      <button id="installClose" class="icon-btn" type="button" aria-label="关闭">×</button>
+    </div>
+    <p id="installStatus" class="install-status">正在检查当前浏览器的安装能力…</p>
+    <button id="installPromptBtn" class="modal-btn solid install-main" type="button" hidden>一键安装到桌面</button>
+    <h3 class="modal-section-title">其他安装 / 使用方式</h3>
+    <ul class="install-methods">
+      <li><strong>浏览器菜单（当前浏览器）</strong>打开浏览器菜单，查找「安装应用」「添加到主屏幕」或「添加到桌面」。不同浏览器的菜单名称不同。</li>
+      <li><strong>华为 / 系统自带浏览器</strong>部分版本只提供「添加到桌面」或「添加书签」，可能无法生成独立应用窗口；是否支持完整 PWA 取决于浏览器版本。</li>
+      <li><strong>Chrome / Edge</strong>如果设备上可用：用 Chrome 或 Edge 打开本页 → 浏览器菜单 →「安装应用」/「添加到主屏幕」。</li>
+      <li><strong>iPhone / iPad</strong>用 Safari 打开 → 分享 →「添加到主屏幕」。</li>
+      <li><strong>不安装也能用</strong>把本页添加到书签即可使用；离线缓存需要浏览器支持 Service Worker，并且先联网加载一次。</li>
+    </ul>
+    <div class="install-url">
+      <label for="installUrl">本页网址</label>
+      <div class="install-url-line">
+        <input id="installUrl" type="text" readonly spellcheck="false" autocomplete="off">
+        <button id="installCopyBtn" class="modal-btn" type="button">复制</button>
+      </div>
+      <span id="installCopyStatus" class="meta install-copy-status" aria-live="polite"></span>
+    </div>
+    <p class="modal-hint">这是 PWA 网页应用，不是 APK，安装时通常不会下载安装包文件。首次离线使用需要联网成功加载一次。</p>
+  </div>
+</div>
+
 <noscript>此工具需要启用 JavaScript 才能运行。</noscript>
 
 <script>
@@ -886,7 +1309,31 @@
     paletteCount: document.getElementById("paletteCount"),
     outMeta: document.getElementById("outMeta"),
     download: document.getElementById("download"),
-    installBtn: document.getElementById("installBtn")
+    installBtn: document.getElementById("installBtn"),
+    pwaBadge: document.getElementById("pwaBadge"),
+
+    pickerBackdrop: document.getElementById("pickerBackdrop"),
+    pickerClose: document.getElementById("pickerClose"),
+    pickerPreview: document.getElementById("pickerPreview"),
+    pickerHexLabel: document.getElementById("pickerHexLabel"),
+    pickerHex: document.getElementById("pickerHex"),
+    pickerR: document.getElementById("pickerR"),
+    pickerG: document.getElementById("pickerG"),
+    pickerB: document.getElementById("pickerB"),
+    pickerRVal: document.getElementById("pickerRVal"),
+    pickerGVal: document.getElementById("pickerGVal"),
+    pickerBVal: document.getElementById("pickerBVal"),
+    pickerNative: document.getElementById("pickerNative"),
+    pickerCancel: document.getElementById("pickerCancel"),
+    pickerApply: document.getElementById("pickerApply"),
+
+    installBackdrop: document.getElementById("installBackdrop"),
+    installClose: document.getElementById("installClose"),
+    installStatus: document.getElementById("installStatus"),
+    installPromptBtn: document.getElementById("installPromptBtn"),
+    installUrl: document.getElementById("installUrl"),
+    installCopyBtn: document.getElementById("installCopyBtn"),
+    installCopyStatus: document.getElementById("installCopyStatus")
   };
 
   var state = {
@@ -971,10 +1418,22 @@
   }
 
   function hexToRgb(hex) {
-    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
-    if (!m) return null;
-    var n = parseInt(m[1], 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    var s = String(hex || "").trim();
+    var m = /^#?([0-9a-f]{6})$/i.exec(s);
+    if (m) {
+      var n = parseInt(m[1], 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    m = /^#?([0-9a-f]{3})$/i.exec(s);
+    if (m) {
+      var t = m[1];
+      return [
+        parseInt(t[0] + t[0], 16),
+        parseInt(t[1] + t[1], 16),
+        parseInt(t[2] + t[2], 16)
+      ];
+    }
+    return null;
   }
 
   function adjustRgb(r, g, b, contrastFactor, saturationFactor) {
@@ -1836,19 +2295,14 @@
     for (var i = 0; i < palette.length; i++) {
       var c = palette[i];
       var hex = rgbToHex(c.r, c.g, c.b);
-      var label = document.createElement("label");
-      label.className = "swatch";
-      label.style.backgroundColor = "rgb(" + c.r + ", " + c.g + ", " + c.b + ")";
-      label.title = swatchTitle(hex, counts[i]);
-
-      var input = document.createElement("input");
-      input.type = "color";
-      input.className = "swatch-input";
-      input.value = hex;
-      input.setAttribute("data-index", String(i));
-      input.setAttribute("aria-label", "修改调色板颜色 " + hex);
-      label.appendChild(input);
-      frag.appendChild(label);
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "swatch";
+      button.style.backgroundColor = "rgb(" + c.r + ", " + c.g + ", " + c.b + ")";
+      button.title = swatchTitle(hex, counts[i]);
+      button.setAttribute("data-index", String(i));
+      button.setAttribute("aria-label", "修改调色板颜色 " + hex);
+      frag.appendChild(button);
     }
     el.palette.appendChild(frag);
   }
@@ -2515,20 +2969,63 @@
     onParamInput(0);
   }
 
-  function handlePaletteInput(event) {
-    var target = event.target;
-    if (!target || !target.classList || !target.classList.contains("swatch-input")) return;
-    if (!state.resultReady || !state.result) return;
+  var activeModal = null;
+  var pickerState = { index: -1, original: null };
 
-    var idx = Number(target.getAttribute("data-index"));
-    var palette = state.result.palette;
-    if (!palette || !palette[idx]) return;
+  function isStandaloneMode() {
+    var standalone = false;
+    try {
+      standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        window.navigator.standalone === true;
+    } catch (e) {
+      standalone = false;
+    }
+    return standalone;
+  }
 
-    var rgb = hexToRgb(target.value);
-    if (!rgb) return;
+  function openModal(backdrop, onDismiss) {
+    if (activeModal) closeModal(true);
+    activeModal = {
+      backdrop: backdrop,
+      onDismiss: onDismiss || null,
+      returnFocus: document.activeElement
+    };
+    backdrop.hidden = false;
+    document.body.classList.add("modal-open");
+    var card = backdrop.querySelector(".modal-card");
+    if (card) {
+      if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
+      try { card.focus({ preventScroll: true }); } catch (e) {
+        try { card.focus(); } catch (e2) { /* noop */ }
+      }
+    }
+  }
 
-    var c = palette[idx];
-    if (c.r === rgb[0] && c.g === rgb[1] && c.b === rgb[2]) return;
+  function closeModal(dismiss) {
+    if (!activeModal) return;
+    var current = activeModal;
+    activeModal = null;
+    current.backdrop.hidden = true;
+    document.body.classList.remove("modal-open");
+    if (dismiss && typeof current.onDismiss === "function") current.onDismiss();
+    if (current.returnFocus && typeof current.returnFocus.focus === "function") {
+      try { current.returnFocus.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+    }
+  }
+
+  function paletteSwatch(index) {
+    var swatches = el.palette.querySelectorAll(".swatch");
+    for (var i = 0; i < swatches.length; i++) {
+      if (Number(swatches[i].getAttribute("data-index")) === index) return swatches[i];
+    }
+    return null;
+  }
+
+  function setPaletteColor(index, rgb) {
+    if (!state.result || !state.result.palette) return false;
+    var c = state.result.palette[index];
+    if (!c) return false;
+    if (c.r === rgb[0] && c.g === rgb[1] && c.b === rgb[2]) return false;
 
     c.r = rgb[0];
     c.g = rgb[1];
@@ -2537,13 +3034,92 @@
     c.lab = rgbToOklab(c.r, c.g, c.b);
 
     var hex = rgbToHex(c.r, c.g, c.b);
-    var label = target.closest ? target.closest(".swatch") : target.parentNode;
-    if (label) {
-      label.style.backgroundColor = "rgb(" + c.r + ", " + c.g + ", " + c.b + ")";
-      label.title = swatchTitle(hex, state.result.counts[idx]);
+    var swatch = paletteSwatch(index);
+    if (swatch) {
+      swatch.style.backgroundColor = "rgb(" + c.r + ", " + c.g + ", " + c.b + ")";
+      swatch.title = swatchTitle(hex, state.result.counts[index]);
+      swatch.setAttribute("aria-label", "修改调色板颜色 " + hex);
     }
-    target.setAttribute("aria-label", "修改调色板颜色 " + hex);
-    requestPaletteRedraw();
+    return true;
+  }
+
+  function refreshPickerFields(rgb, updateHexInput) {
+    var hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+    el.pickerPreview.style.backgroundColor = "rgb(" + rgb[0] + ", " + rgb[1] + ", " + rgb[2] + ")";
+    el.pickerHexLabel.textContent = hex;
+    if (updateHexInput) el.pickerHex.value = hex;
+    el.pickerR.value = String(rgb[0]);
+    el.pickerG.value = String(rgb[1]);
+    el.pickerB.value = String(rgb[2]);
+    el.pickerRVal.textContent = String(rgb[0]);
+    el.pickerGVal.textContent = String(rgb[1]);
+    el.pickerBVal.textContent = String(rgb[2]);
+    el.pickerNative.value = hex;
+  }
+
+  function readPickerSliders() {
+    return [
+      Math.max(0, Math.min(255, Number(el.pickerR.value) || 0)),
+      Math.max(0, Math.min(255, Number(el.pickerG.value) || 0)),
+      Math.max(0, Math.min(255, Number(el.pickerB.value) || 0))
+    ];
+  }
+
+  function openPicker(index) {
+    if (!state.resultReady || !state.result) return;
+    var c = state.result.palette ? state.result.palette[index] : null;
+    if (!c) return;
+    pickerState.index = index;
+    pickerState.original = { r: c.r, g: c.g, b: c.b };
+    refreshPickerFields([c.r, c.g, c.b], true);
+    openModal(el.pickerBackdrop, cancelPicker);
+  }
+
+  function cancelPicker() {
+    if (pickerState.index < 0) return;
+    var index = pickerState.index;
+    var original = pickerState.original;
+    pickerState.index = -1;
+    pickerState.original = null;
+    if (original && setPaletteColor(index, [original.r, original.g, original.b])) {
+      requestPaletteRedraw();
+    }
+  }
+
+  function commitPicker() {
+    pickerState.index = -1;
+    pickerState.original = null;
+    closeModal(false);
+  }
+
+  function onPickerSliderInput() {
+    if (pickerState.index < 0) return;
+    var rgb = readPickerSliders();
+    refreshPickerFields(rgb, true);
+    if (setPaletteColor(pickerState.index, rgb)) requestPaletteRedraw();
+  }
+
+  function onPickerHexInput() {
+    if (pickerState.index < 0) return;
+    var rgb = hexToRgb(el.pickerHex.value);
+    if (!rgb) return;
+    refreshPickerFields(rgb, false);
+    if (setPaletteColor(pickerState.index, rgb)) requestPaletteRedraw();
+  }
+
+  function normalizePickerHex() {
+    if (pickerState.index < 0 || !state.result || !state.result.palette) return;
+    var c = state.result.palette[pickerState.index];
+    if (c) el.pickerHex.value = rgbToHex(c.r, c.g, c.b);
+  }
+
+  function onPickerNativeInput() {
+    var rgb = hexToRgb(el.pickerNative.value);
+    if (!rgb) return;
+    refreshPickerFields(rgb, true);
+    if (pickerState.index >= 0 && setPaletteColor(pickerState.index, rgb)) {
+      requestPaletteRedraw();
+    }
   }
 
   el.fileInput.addEventListener("change", function () {
@@ -2606,8 +3182,67 @@
   el.frameCount.addEventListener("change", function () { onParamInput(0); });
 
   el.roundUp.addEventListener("click", roundUpToLegal);
-  el.palette.addEventListener("input", handlePaletteInput);
-  el.palette.addEventListener("change", handlePaletteInput);
+
+  (function hideUnsupportedNativePicker() {
+    var supported = false;
+    try {
+      var probe = document.createElement("input");
+      probe.type = "color";
+      supported = probe.type === "color";
+    } catch (e) {
+      supported = false;
+    }
+    if (!supported && el.pickerNative && el.pickerNative.parentNode) {
+      el.pickerNative.parentNode.hidden = true;
+    }
+  })();
+
+  function findSwatch(node) {
+    while (node && node !== el.palette) {
+      if (node.classList && node.classList.contains("swatch")) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  el.palette.addEventListener("click", function (event) {
+    var swatch = findSwatch(event.target);
+    if (!swatch || !state.resultReady || !state.result) return;
+    openPicker(Number(swatch.getAttribute("data-index")));
+  });
+
+  [el.pickerR, el.pickerG, el.pickerB].forEach(function (slider) {
+    slider.addEventListener("input", onPickerSliderInput);
+    slider.addEventListener("change", onPickerSliderInput);
+  });
+
+  el.pickerHex.addEventListener("input", onPickerHexInput);
+  el.pickerHex.addEventListener("change", normalizePickerHex);
+  el.pickerHex.addEventListener("blur", normalizePickerHex);
+  el.pickerHex.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" || event.keyCode === 13) {
+      event.preventDefault();
+      normalizePickerHex();
+    }
+  });
+
+  el.pickerNative.addEventListener("input", onPickerNativeInput);
+  el.pickerNative.addEventListener("change", onPickerNativeInput);
+
+  el.pickerClose.addEventListener("click", function () { closeModal(true); });
+  el.pickerCancel.addEventListener("click", function () { closeModal(true); });
+  el.pickerApply.addEventListener("click", commitPicker);
+  el.pickerBackdrop.addEventListener("click", function (event) {
+    if (event.target === el.pickerBackdrop) closeModal(true);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (!activeModal) return;
+    if (event.key === "Escape" || event.keyCode === 27) {
+      event.preventDefault();
+      closeModal(true);
+    }
+  });
 
   el.download.addEventListener("click", function () {
     if (!state.resultReady || !state.result) return;
@@ -2646,49 +3281,160 @@
   /* ------------------------------------------------------------------ */
 
   var deferredInstallPrompt = null;
+  var installedThisSession = false;
+  var swSupported = ("serviceWorker" in navigator) &&
+    (location.protocol === "https:" || location.protocol === "http:") &&
+    window.isSecureContext !== false;
 
-  if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
-    el.installBtn.hidden = true;
+  if (!swSupported) {
+    el.pwaBadge.textContent = "本地工具 · 离线需浏览器支持";
+  }
+
+  function updateInstallButton() {
+    if (isStandaloneMode() || installedThisSession) {
+      el.installBtn.hidden = true;
+      return;
+    }
+    el.installBtn.hidden = false;
+    el.installBtn.textContent = deferredInstallPrompt ? "安装到桌面" : "安装 / 帮助";
+    el.installBtn.title = deferredInstallPrompt
+      ? "一键安装到桌面，或查看其他方式"
+      : "查看安装到桌面 / 主屏幕的其他方式";
+  }
+
+  function installStatusText(message) {
+    var offline = swSupported
+      ? "离线缓存：当前浏览器支持，首次离线使用前需联网加载一次。"
+      : "离线缓存：当前浏览器或环境不支持；联网时仍可使用全部工具。";
+    return message + " " + offline;
+  }
+
+  function updateInstallDialog() {
+    if (deferredInstallPrompt) {
+      el.installPromptBtn.hidden = false;
+      el.installPromptBtn.disabled = false;
+      el.installPromptBtn.textContent = "一键安装到桌面";
+      el.installStatus.textContent = installStatusText(
+        "当前浏览器支持一键安装；点击下方按钮会弹出系统确认。"
+      );
+    } else {
+      el.installPromptBtn.hidden = true;
+      el.installPromptBtn.disabled = false;
+      el.installStatus.textContent = installStatusText(
+        "当前浏览器没有提供一键安装接口；请尝试下面的安装方式。"
+      );
+    }
+    el.installCopyStatus.textContent = "";
+    el.installUrl.value = new URL("./", location.href).href;
   }
 
   window.addEventListener("beforeinstallprompt", function (event) {
     event.preventDefault();
     deferredInstallPrompt = event;
-    el.installBtn.hidden = false;
+    updateInstallButton();
+    if (activeModal && activeModal.backdrop === el.installBackdrop) {
+      updateInstallDialog();
+    }
   });
 
   el.installBtn.addEventListener("click", function () {
-    if (!deferredInstallPrompt) return;
+    updateInstallDialog();
+    openModal(el.installBackdrop, null);
+  });
+
+  el.installPromptBtn.addEventListener("click", function () {
+    if (!deferredInstallPrompt) {
+      updateInstallDialog();
+      return;
+    }
+
     var promptEvent = deferredInstallPrompt;
     deferredInstallPrompt = null;
-    el.installBtn.disabled = true;
-    promptEvent.prompt();
+    el.installPromptBtn.disabled = true;
+    el.installStatus.textContent = "正在打开安装提示…";
+
+    function finish(message) {
+      el.installPromptBtn.disabled = false;
+      el.installPromptBtn.hidden = true;
+      el.installStatus.textContent = installStatusText(message);
+      updateInstallButton();
+    }
+
+    try {
+      promptEvent.prompt();
+    } catch (err) {
+      finish("浏览器未能打开安装提示，请使用下面的方式。");
+      return;
+    }
+
     var choice = promptEvent.userChoice;
     if (choice && typeof choice.then === "function") {
       choice.then(function (result) {
-        el.installBtn.disabled = false;
-        el.installBtn.hidden = true;
         if (result && result.outcome === "accepted") {
-          setStatus("已开始安装到桌面。", "success");
+          finish("已开始安装；如果没有看到图标，请在桌面或应用列表查找。");
+        } else {
+          finish("已取消安装，仍可使用下面的方式。");
         }
       }, function () {
-        el.installBtn.disabled = false;
-        el.installBtn.hidden = true;
+        finish("安装提示未完成，请使用下面的方式。");
       });
     } else {
-      el.installBtn.disabled = false;
-      el.installBtn.hidden = true;
+      finish("已发起安装请求。");
     }
   });
 
   window.addEventListener("appinstalled", function () {
     deferredInstallPrompt = null;
-    el.installBtn.hidden = true;
+    installedThisSession = true;
+    updateInstallButton();
+    if (activeModal && activeModal.backdrop === el.installBackdrop) {
+      el.installPromptBtn.hidden = true;
+      el.installStatus.textContent = installStatusText("已安装到桌面 / 主屏幕。");
+    }
+  });
+
+  el.installClose.addEventListener("click", function () { closeModal(false); });
+  el.installBackdrop.addEventListener("click", function (event) {
+    if (event.target === el.installBackdrop) closeModal(false);
+  });
+
+  function legacyCopyInstallUrl() {
+    var text = el.installUrl.value;
+    try {
+      el.installUrl.focus();
+      el.installUrl.select();
+      if (typeof el.installUrl.setSelectionRange === "function") {
+        el.installUrl.setSelectionRange(0, text.length);
+      }
+      return !!(document.execCommand && document.execCommand("copy"));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  el.installCopyBtn.addEventListener("click", function () {
+    var text = el.installUrl.value;
+    el.installCopyStatus.textContent = "";
+
+    function report(ok) {
+      el.installCopyStatus.textContent = ok
+        ? "已复制网址。"
+        : "复制失败，请长按输入框手动复制。";
+    }
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text).then(function () {
+        report(true);
+      }, function () {
+        report(legacyCopyInstallUrl());
+      });
+    } else {
+      report(legacyCopyInstallUrl());
+    }
   });
 
   function registerServiceWorker() {
-    if (!("serviceWorker" in navigator)) return;
-    if (location.protocol !== "https:" && location.protocol !== "http:") return;
+    if (!swSupported) return;
     navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
   }
 
@@ -2711,6 +3457,7 @@
   updateBgControls();
   el.frameCount.disabled = !el.exportStitch.checked;
   updateGridInfo(readOutParams());
+  updateInstallButton();
 })();
 </script>
 </body>

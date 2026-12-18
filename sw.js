@@ -1,4 +1,4 @@
-const CACHE_NAME = "pixel-art-tool-v4";
+const CACHE_NAME = "pixel-art-tool-v5";
 const CORE_ASSETS = [
   "./",
   "./index.html",
