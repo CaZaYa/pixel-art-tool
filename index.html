@@ -1,0 +1,2715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c8553d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="像素画转换器">
+<title>像素画转换器</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<style>
+  :root {
+    --bg: #f2efe8;
+    --panel: #fffdf8;
+    --ink: #1b1a17;
+    --muted: #777065;
+    --line: #ded7c8;
+    --line-soft: #e9e2d4;
+    --accent: #c8553d;
+    --accent-dark: #a73f2a;
+    --good: #2f6a44;
+    --bad: #b0372c;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { color-scheme: light; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-image: radial-gradient(#dcd5c6 0.8px, transparent 0.8px);
+    background-size: 18px 18px;
+    color: var(--ink);
+    font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  button, input, select { font: inherit; }
+  button { color: inherit; touch-action: manipulation; }
+
+  .app {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 28px 24px 44px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .topbar h1 {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0;
+    font-size: 26px;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+  }
+
+  .pixel-mark {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    background:
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 10px 10px no-repeat,
+      linear-gradient(#e4ae58, #e4ae58) 10px 0 / 10px 10px no-repeat,
+      linear-gradient(#e4ae58, #e4ae58) 0 10px / 10px 10px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 10px 10px / 10px 10px no-repeat;
+  }
+
+  .subtitle {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .install-btn {
+    min-height: 36px;
+    appearance: none;
+    border: 1px solid var(--accent-dark);
+    border-radius: 999px;
+    background: var(--accent);
+    padding: 6px 14px;
+    color: #fffdf7;
+    font-size: 12.5px;
+    font-weight: 650;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  .install-btn:hover:not(:disabled) { background: var(--accent-dark); }
+  .install-btn:active:not(:disabled) { transform: translateY(1px); }
+  .install-btn:disabled { opacity: 0.55; cursor: wait; }
+  .install-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .install-btn[hidden] { display: none; }
+
+  .tool-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 253, 248, 0.72);
+    padding: 5px 12px;
+    color: var(--accent-dark);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+
+  .tool-link:hover { border-color: var(--accent); background: #fff7ef; }
+  .tool-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .badge {
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 253, 248, 0.72);
+    padding: 5px 12px;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 1px 0 rgba(45, 38, 27, 0.04);
+  }
+
+  h2 {
+    margin: 0;
+    color: #4a4338;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .panel {
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    padding: 20px;
+  }
+
+  .drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 112px;
+    padding: 14px;
+    border: 1.5px dashed #cfc6b4;
+    border-radius: 11px;
+    background: #faf7f0;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .drop:hover {
+    border-color: var(--accent);
+    background: #fff9f1;
+  }
+
+  .drop:focus-within {
+    outline: 2px solid rgba(200, 85, 61, 0.38);
+    outline-offset: 2px;
+  }
+
+  .drop-title {
+    color: var(--accent-dark);
+    font-weight: 650;
+  }
+
+  #fileMeta {
+    max-width: 100%;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+    word-break: break-all;
+  }
+
+  .control-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .control {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .control > label {
+    color: #655e53;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  input[type="number"],
+  select {
+    width: 100%;
+    height: 40px;
+    border: 1px solid #d5cebe;
+    border-radius: 9px;
+    background: #fffdf9;
+    padding: 0 10px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="number"]::placeholder { color: #aaa295; }
+
+  input[type="number"]:focus,
+  select:focus {
+    outline: 2px solid rgba(200, 85, 61, 0.28);
+    outline-offset: 0;
+    border-color: var(--accent);
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #3b352d;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .check input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--accent);
+    flex: none;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  input[type="range"]:focus-visible {
+    outline: 2px solid rgba(200, 85, 61, 0.28);
+    outline-offset: 2px;
+  }
+
+  input:disabled,
+  select:disabled {
+    opacity: 0.55;
+    background: #f1ede4;
+    cursor: not-allowed;
+  }
+
+  .slider-row { min-width: 0; }
+
+  .slider-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .slider-head label {
+    color: #655e53;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .slider-head output,
+  .mini-label output {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mini-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid #e4dccb;
+    border-radius: 11px;
+    background: #faf7f0;
+  }
+
+  .mini-group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    color: #5a5348;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+  }
+
+  .mini-label {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .mini-group .check { font-size: 12.5px; }
+
+  .bg-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bg-row input[type="range"] {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mini-btn {
+    flex: none;
+    appearance: none;
+    border: 1px solid #d5cebe;
+    border-radius: 8px;
+    background: #fffdf9;
+    padding: 6px 9px;
+    color: #3b352d;
+    font-size: 11.5px;
+    font-weight: 650;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+
+  .mini-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #fff7ef;
+    color: var(--accent-dark);
+  }
+
+  .mini-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .mini-btn:focus-visible {
+    outline: 2px solid rgba(200, 85, 61, 0.35);
+    outline-offset: 2px;
+  }
+
+  #roundUp {
+    width: 100%;
+    margin-top: 9px;
+  }
+
+  .inline-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .inline-control label {
+    flex: none;
+    color: #655e53;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .inline-control input[type="number"] {
+    width: 64px;
+    height: 30px;
+    padding: 0 6px;
+    border-radius: 7px;
+  }
+
+  .inline-control .meta { font-size: 11px; }
+
+  .grid-box {
+    padding: 12px 14px;
+    border: 1px solid #e4dccb;
+    border-radius: 11px;
+    background: #f7f3ea;
+  }
+
+  .grid-box .grid-label {
+    display: block;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  #gridDims {
+    display: block;
+    margin-top: 2px;
+    color: #28241d;
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #gridNote {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+
+  .status {
+    min-height: 19px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .status.muted { color: var(--muted); }
+  .status.success { color: var(--good); }
+  .status.error { color: var(--bad); }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .previews {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .preview-card,
+  .palette-card {
+    padding: 16px;
+    min-width: 0;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .meta {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .preview-box {
+    height: clamp(225px, 36vh, 360px);
+    border: 1px solid #ddd4c3;
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: #f8f5ee;
+  }
+
+  .checker {
+    background-image: conic-gradient(#ebe4d6 25%, transparent 0 50%, #ebe4d6 0 75%, transparent 0);
+    background-size: 16px 16px;
+  }
+
+  .preview-box canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  #srcCanvas { image-rendering: auto; }
+  #resultCanvas { image-rendering: pixelated; }
+
+  .palette {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+  }
+
+  .swatch {
+    position: relative;
+    display: block;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(25, 22, 17, 0.18);
+    border-radius: 7px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  .swatch:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(30, 26, 18, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  }
+
+  .swatch:focus-within {
+    outline: 2px solid rgba(200, 85, 61, 0.45);
+    outline-offset: 2px;
+  }
+
+  .swatch input[type="color"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .palette-empty {
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+  }
+
+  .actions .meta { max-width: 65%; }
+
+  button.primary {
+    appearance: none;
+    border: 0;
+    border-radius: 9px;
+    background: var(--ink);
+    padding: 10px 22px;
+    color: #fffdf7;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  button.primary:hover:not(:disabled) { background: var(--accent-dark); }
+  button.primary:active:not(:disabled) { transform: translateY(1px); }
+  button.primary:disabled { opacity: 0.32; cursor: not-allowed; }
+  button.primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .foot {
+    margin: -2px 2px 0;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel {
+      position: static;
+      max-height: none;
+      overflow: visible;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .app { padding: 18px 14px 32px; }
+    .topbar { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .topbar h1 { font-size: 23px; }
+    .top-actions { width: 100%; justify-content: flex-start; }
+    .install-btn { min-height: 44px; padding: 9px 16px; font-size: 13.5px; }
+    .tool-link { min-height: 44px; padding: 9px 14px; font-size: 13px; }
+    .previews { grid-template-columns: 1fr; }
+    .preview-box { height: clamp(210px, 64vw, 320px); }
+    input[type="number"], select { height: 46px; font-size: 16px; }
+    .inline-control input[type="number"] { width: 78px; height: 44px; font-size: 16px; }
+    .drop { min-height: 96px; padding: 16px; }
+    .drop-title { font-size: 16px; }
+    .check { gap: 10px; font-size: 14px; }
+    .mini-group .check { font-size: 13.5px; }
+    .check input { width: 20px; height: 20px; }
+    input[type="range"] { height: 34px; }
+    .slider-head label { font-size: 13px; }
+    .slider-head output, .mini-label output { font-size: 12px; }
+    .mini-label { font-size: 12px; }
+    .mini-group { padding: 13px; }
+    .mini-btn { min-height: 44px; padding: 9px 12px; font-size: 13px; }
+    .inline-control label { font-size: 13px; }
+    .swatch { width: 36px; height: 36px; }
+    .actions { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; }
+    .actions .meta { max-width: none; }
+    button.primary { width: 100%; min-height: 52px; padding: 14px 20px; font-size: 16px; }
+    .foot { font-size: 12px; }
+  }
+
+  @media (max-width: 640px) {
+    .app { padding: 16px 12px 28px; }
+    .topbar h1 { font-size: 22px; }
+    .preview-box { height: 260px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div>
+      <h1><span class="pixel-mark" aria-hidden="true"></span>像素画转换器</h1>
+      <p class="subtitle">上传图片，设置像素块与颜色数，导出硬透明 PNG。</p>
+    </div>
+    <div class="top-actions">
+      <button id="installBtn" class="install-btn" type="button" hidden>安装到桌面</button>
+      <a class="tool-link" href="./sheet.html">序列帧拼接 →</a>
+      <span class="badge">离线 PWA · 无外部依赖</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel card" aria-label="上传与参数">
+      <h2>转换参数</h2>
+
+      <label class="drop">
+        <input id="fileInput" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+        <span class="drop-title">选择 / 更换图片</span>
+        <span id="fileMeta">PNG · JPG · WebP · GIF</span>
+      </label>
+
+      <div class="control-row">
+        <div class="control">
+          <label for="px">像素大小 px</label>
+          <select id="px">
+            <option value="1">1 px</option>
+            <option value="2">2 px</option>
+            <option value="3">3 px</option>
+            <option value="4" selected>4 px</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="maxColors">最大颜色数 N</label>
+          <input id="maxColors" type="number" min="1" max="256" step="1" value="16" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="control-row">
+        <div class="control">
+          <label for="outW">输出宽 outW</label>
+          <input id="outW" type="number" min="1" max="8192" step="1" placeholder="自动填入" inputmode="numeric">
+        </div>
+        <div class="control">
+          <label for="outH">输出高 outH</label>
+          <input id="outH" type="number" min="1" max="8192" step="1" placeholder="自动填入" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="control">
+        <label for="sampleMode">采样模式</label>
+        <select id="sampleMode" title="中位数主色取单元格内按面积最多的颜色；区域平均为加权混色。">
+          <option value="dominant" selected>中位数主色（默认 · 保描边）</option>
+          <option value="average">区域平均</option>
+        </select>
+      </div>
+
+      <div class="control-row">
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="contrast">对比度</label>
+            <output id="contrastValue" for="contrast">100%</output>
+          </div>
+          <input id="contrast" type="range" min="0" max="200" step="1" value="100" aria-label="对比度" title="在 OKLab 中调整亮度对比，100% 为原样。">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="saturation">饱和度</label>
+            <output id="saturationValue" for="saturation">100%</output>
+          </div>
+          <input id="saturation" type="range" min="0" max="200" step="1" value="100" aria-label="饱和度" title="在 OKLab 中调整彩度，100% 为原样。">
+        </div>
+      </div>
+
+      <label class="check">
+        <input id="dither" type="checkbox" title="默认关闭；可选 Floyd–Steinberg 误差扩散。">
+        抖动（Floyd–Steinberg，默认关闭）
+      </label>
+
+      <div class="mini-group">
+        <div class="mini-group-head">
+          <span>纯色背景</span>
+          <span class="mini-label">容差 <output id="bgToleranceValue" for="bgTolerance">10</output></span>
+        </div>
+        <div class="bg-row">
+          <input id="bgTolerance" type="range" min="0" max="100" step="1" value="10" aria-label="背景转透明容差" title="容差越大，与背景越接近的颜色越容易被去除（OKLab 感知距离）。">
+          <button id="bgToggle" class="mini-btn" type="button" disabled title="从图像边缘自动识别纯色背景，按容差做连通区域透明化；只作用于当前图片。">背景转透明</button>
+        </div>
+      </div>
+
+      <div class="mini-group">
+        <div class="mini-group-head">
+          <span>泰拉瑞亚导出</span>
+        </div>
+        <label class="check">
+          <input id="exportPad" type="checkbox">
+          右侧/底部 +2px 透明间隔
+        </label>
+        <label class="check">
+          <input id="exportStitch" type="checkbox">
+          纵向拼帧（源图横向等分）
+        </label>
+        <div class="inline-control">
+          <label for="frameCount">帧数</label>
+          <input id="frameCount" type="number" min="2" max="64" step="1" value="2" inputmode="numeric" disabled title="仅在纵向拼帧开启时生效；源图按横向等分。">
+          <span class="meta">帧间 2px 透明</span>
+        </div>
+      </div>
+
+      <div class="grid-box">
+        <span class="grid-label">逻辑网格尺寸</span>
+        <strong id="gridDims">—</strong>
+        <span id="gridNote">上传图片后自动填入 outW / outH</span>
+        <button id="roundUp" class="mini-btn" type="button" hidden title="将 outW / outH 分别向上取整到 px 的整数倍。">向上取整到合法尺寸</button>
+      </div>
+
+      <div id="status" class="status muted" role="status" aria-live="polite">请选择图片开始转换。</div>
+    </aside>
+
+    <section class="stage" aria-label="预览与导出">
+      <div class="previews">
+        <article class="preview-card card">
+          <div class="card-head">
+            <h2>原图</h2>
+            <span id="srcMeta" class="meta">—</span>
+          </div>
+          <div class="preview-box checker">
+            <canvas id="srcCanvas" width="1" height="1" aria-label="原图预览"></canvas>
+          </div>
+        </article>
+
+        <article class="preview-card card">
+          <div class="card-head">
+            <h2>结果</h2>
+            <span id="resultMeta" class="meta">—</span>
+          </div>
+          <div class="preview-box checker">
+            <canvas id="resultCanvas" width="1" height="1" aria-label="像素画结果预览"></canvas>
+          </div>
+        </article>
+      </div>
+
+      <article class="palette-card card">
+        <div class="card-head">
+          <h2>调色板</h2>
+          <span class="meta"><span id="paletteCount">—</span> · 点击色块改色</span>
+        </div>
+        <div id="palette" class="palette">
+          <span class="palette-empty">上传图片后显示实际使用的颜色。</span>
+        </div>
+      </article>
+
+      <div class="actions card">
+        <span id="outMeta" class="meta">每帧输出严格等于 outW × outH</span>
+        <button id="download" class="primary" type="button" disabled>导出 PNG</button>
+      </div>
+
+      <p class="foot">中位数主色按单元格内面积占比取主色（不做混色）；区域平均为加权混色。颜色量化与抖动在 OKLab 感知空间完成，优先保留黑 / 白 / 高饱和点缀色；透明通道只有 0 / 255 两档；像素块按 px × px 最近邻放大。</p>
+    </section>
+  </main>
+</div>
+
+<noscript>此工具需要启用 JavaScript 才能运行。</noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  var LIMITS = {
+    side: 8192,
+    pixels: 16777216,
+    colors: 256,
+    frames: 64
+  };
+  var ALPHA_CUTOFF = 128;
+  var COVERAGE_CUTOFF = 0.5;
+  var TRANSPARENT_INDEX = 65535;
+  var MAX_KMEANS_POINTS = 12000;
+  var MAX_KMEANS_ITERATIONS = 20;
+  var TERRARIA_GAP = 2;
+
+  var el = {
+    fileInput: document.getElementById("fileInput"),
+    fileMeta: document.getElementById("fileMeta"),
+    px: document.getElementById("px"),
+    maxColors: document.getElementById("maxColors"),
+    outW: document.getElementById("outW"),
+    outH: document.getElementById("outH"),
+    sampleMode: document.getElementById("sampleMode"),
+    contrast: document.getElementById("contrast"),
+    saturation: document.getElementById("saturation"),
+    contrastValue: document.getElementById("contrastValue"),
+    saturationValue: document.getElementById("saturationValue"),
+    dither: document.getElementById("dither"),
+    bgTolerance: document.getElementById("bgTolerance"),
+    bgToleranceValue: document.getElementById("bgToleranceValue"),
+    bgToggle: document.getElementById("bgToggle"),
+    exportPad: document.getElementById("exportPad"),
+    exportStitch: document.getElementById("exportStitch"),
+    frameCount: document.getElementById("frameCount"),
+    gridDims: document.getElementById("gridDims"),
+    gridNote: document.getElementById("gridNote"),
+    roundUp: document.getElementById("roundUp"),
+    status: document.getElementById("status"),
+    srcCanvas: document.getElementById("srcCanvas"),
+    srcMeta: document.getElementById("srcMeta"),
+    resultCanvas: document.getElementById("resultCanvas"),
+    resultMeta: document.getElementById("resultMeta"),
+    palette: document.getElementById("palette"),
+    paletteCount: document.getElementById("paletteCount"),
+    outMeta: document.getElementById("outMeta"),
+    download: document.getElementById("download"),
+    installBtn: document.getElementById("installBtn")
+  };
+
+  var state = {
+    srcData: null,
+    originalSrcData: null,
+    srcW: 0,
+    srcH: 0,
+    baseName: "pixel-art",
+    loadSeq: 0,
+    renderTimer: 0,
+    bgTimer: 0,
+    bgActive: false,
+    bgColor: null,
+    result: null,
+    resultReady: false,
+    resultW: 0,
+    resultH: 0,
+    palette: [],
+    paletteCounts: []
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* OKLab color math                                                    */
+  /* ------------------------------------------------------------------ */
+
+  var LINEARS = new Float64Array(256);
+  (function () {
+    for (var i = 0; i < 256; i++) {
+      var c = i / 255;
+      LINEARS[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+  })();
+
+  function rgbToOklab(r, g, b) {
+    var lr = LINEARS[r], lg = LINEARS[g], lb = LINEARS[b];
+    var l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
+    var m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
+    var s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb;
+    var l_ = Math.cbrt(l), m_ = Math.cbrt(m), s_ = Math.cbrt(s);
+    return [
+      0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+      1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+      0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+    ];
+  }
+
+  function linearToSrgbByte(value) {
+    value = value < 0 ? 0 : (value > 1 ? 1 : value);
+    var s = value <= 0.0031308 ? 12.92 * value : 1.055 * Math.pow(value, 1 / 2.4) - 0.055;
+    s = s < 0 ? 0 : (s > 1 ? 1 : s);
+    return Math.round(s * 255);
+  }
+
+  function oklabToRgb(L, a, b) {
+    var l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+    var m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+    var s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+    var l = l_ * l_ * l_;
+    var m = m_ * m_ * m_;
+    var s = s_ * s_ * s_;
+    var lr = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+    var lg = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+    var lb = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+    return [linearToSrgbByte(lr), linearToSrgbByte(lg), linearToSrgbByte(lb)];
+  }
+
+  function labDistanceSq(lab, center) {
+    var dl = lab[0] - center[0];
+    var da = lab[1] - center[1];
+    var db = lab[2] - center[2];
+    return dl * dl + da * da + db * db;
+  }
+
+  function labChroma(lab) {
+    return Math.sqrt(lab[1] * lab[1] + lab[2] * lab[2]);
+  }
+
+  function rgbToHex(r, g, b) {
+    return "#" + [r, g, b].map(function (v) {
+      return v.toString(16).padStart(2, "0");
+    }).join("");
+  }
+
+  function hexToRgb(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+    if (!m) return null;
+    var n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function adjustRgb(r, g, b, contrastFactor, saturationFactor) {
+    var lab = rgbToOklab(r, g, b);
+    var l = 0.5 + (lab[0] - 0.5) * contrastFactor;
+    l = l < 0 ? 0 : (l > 1 ? 1 : l);
+    var a = lab[1] * saturationFactor;
+    var bb = lab[2] * saturationFactor;
+    return oklabToRgb(l, a, bb);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Deterministic weighted k-means in OKLab                             */
+  /* ------------------------------------------------------------------ */
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function weightedPick(weights, total, rand) {
+    if (!(total > 0)) return 0;
+    var r = rand() * total;
+    var acc = 0;
+    for (var i = 0; i < weights.length; i++) {
+      acc += weights[i];
+      if (r < acc) return i;
+    }
+    return weights.length - 1;
+  }
+
+  function buildCenters(points, k) {
+    var n = points.length;
+    var limit = Math.min(k, n);
+    var centers = [];
+    if (limit <= 0) return centers;
+
+    var rand = mulberry32(0x9e3779b9);
+    var minDist = new Float64Array(n);
+    var pickWeights = new Float64Array(n);
+    var totalWeight = 0;
+    var i, j;
+
+    for (i = 0; i < n; i++) {
+      minDist[i] = Infinity;
+      pickWeights[i] = points[i].w;
+      totalWeight += points[i].w;
+    }
+
+    var first = weightedPick(pickWeights, totalWeight, rand);
+    centers.push([points[first].L, points[first].a, points[first].b]);
+
+    for (var c = 0; c < limit; c++) {
+      if (c > 0) {
+        var total = 0;
+        for (i = 0; i < n; i++) {
+          var w = minDist[i] * points[i].w;
+          pickWeights[i] = Number.isFinite(w) ? w : 0;
+          total += pickWeights[i];
+        }
+        if (!(total > 0)) break;
+        var next = weightedPick(pickWeights, total, rand);
+        centers.push([points[next].L, points[next].a, points[next].b]);
+      }
+
+      var center = centers[centers.length - 1];
+      for (i = 0; i < n; i++) {
+        var p = points[i];
+        var dl = p.L - center[0];
+        var da = p.a - center[1];
+        var db = p.b - center[2];
+        var d = dl * dl + da * da + db * db;
+        if (d < minDist[i]) minDist[i] = d;
+      }
+    }
+
+    if (centers.length < limit) {
+      // Numerical fallback: distinct points exist, so this should almost never run.
+      for (j = centers.length; j < limit; j++) {
+        var fallback = points[j % n];
+        centers.push([fallback.L, fallback.a, fallback.b]);
+      }
+    }
+    return centers;
+  }
+
+  function refineCenters(points, centers) {
+    var n = points.length;
+    var k = centers.length;
+    if (!k) return centers;
+
+    var assignment = new Int32Array(n);
+    var distances = new Float64Array(n);
+
+    for (var iter = 0; iter < MAX_KMEANS_ITERATIONS; iter++) {
+      var sumL = new Float64Array(k);
+      var sumA = new Float64Array(k);
+      var sumB = new Float64Array(k);
+      var sumW = new Float64Array(k);
+      var i, j, best, bestD;
+
+      for (i = 0; i < n; i++) {
+        var p = points[i];
+        best = 0;
+        bestD = Infinity;
+        for (j = 0; j < k; j++) {
+          var c = centers[j];
+          var dl = p.L - c[0];
+          var da = p.a - c[1];
+          var db = p.b - c[2];
+          var d = dl * dl + da * da + db * db;
+          if (d < bestD) {
+            bestD = d;
+            best = j;
+          }
+        }
+        assignment[i] = best;
+        distances[i] = bestD;
+        var w = p.w;
+        sumW[best] += w;
+        sumL[best] += p.L * w;
+        sumA[best] += p.a * w;
+        sumB[best] += p.b * w;
+      }
+
+      var maxMove = 0;
+      var empties = [];
+      for (j = 0; j < k; j++) {
+        if (sumW[j] > 0) {
+          var nL = sumL[j] / sumW[j];
+          var nA = sumA[j] / sumW[j];
+          var nB = sumB[j] / sumW[j];
+          var mvl = nL - centers[j][0];
+          var mva = nA - centers[j][1];
+          var mvb = nB - centers[j][2];
+          var move = mvl * mvl + mva * mva + mvb * mvb;
+          if (move > maxMove) maxMove = move;
+          centers[j][0] = nL;
+          centers[j][1] = nA;
+          centers[j][2] = nB;
+        } else {
+          empties.push(j);
+        }
+      }
+
+      if (empties.length > 0) {
+        var order = new Int32Array(n);
+        for (i = 0; i < n; i++) order[i] = i;
+        order.sort(function (x, y) { return distances[y] - distances[x]; });
+        var pos = 0;
+        var seeded = 0;
+        for (var e = 0; e < empties.length; e++) {
+          while (pos < n && distances[order[pos]] <= 0) pos++;
+          if (pos >= n) break;
+          var q = points[order[pos++]];
+          centers[empties[e]][0] = q.L;
+          centers[empties[e]][1] = q.a;
+          centers[empties[e]][2] = q.b;
+          seeded++;
+        }
+        if (seeded === 0) break;
+      } else if (maxMove < 1e-10) {
+        break;
+      }
+    }
+    return centers;
+  }
+
+  function comparePalette(p, q) {
+    return (q.lab[0] - p.lab[0]) ||
+      (q.lab[1] - p.lab[1]) ||
+      (q.lab[2] - p.lab[2]);
+  }
+
+  function buildBins(entries, bits) {
+    var shift = 8 - bits;
+    var bins = new Map();
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      var key = ((e.r >> shift) << (bits * 2)) | ((e.g >> shift) << bits) | (e.b >> shift);
+      var bin = bins.get(key);
+      if (!bin) {
+        bin = { w: 0, L: 0, a: 0, b: 0 };
+        bins.set(key, bin);
+      }
+      var w = e.count;
+      bin.w += w;
+      bin.L += e.lab[0] * w;
+      bin.a += e.lab[1] * w;
+      bin.b += e.lab[2] * w;
+    }
+    var points = [];
+    bins.forEach(function (bin) {
+      if (bin.w > 0) {
+        points.push({
+          L: bin.L / bin.w,
+          a: bin.a / bin.w,
+          b: bin.b / bin.w,
+          w: bin.w
+        });
+      }
+    });
+    return points;
+  }
+
+  function buildRepresentatives(entries) {
+    if (entries.length <= MAX_KMEANS_POINTS) {
+      return entries.map(function (e) {
+        return { L: e.lab[0], a: e.lab[1], b: e.lab[2], w: e.count };
+      });
+    }
+    var fine = buildBins(entries, 5);
+    if (fine.length <= MAX_KMEANS_POINTS) return fine;
+    return buildBins(entries, 4);
+  }
+
+  function buildClusteredPalette(entries, maxColors) {
+    var reps = buildRepresentatives(entries);
+    var centers = buildCenters(reps, maxColors);
+    centers = refineCenters(reps, centers);
+
+    var seen = new Map();
+    var palette = [];
+    for (var i = 0; i < centers.length; i++) {
+      var rgb = oklabToRgb(centers[i][0], centers[i][1], centers[i][2]);
+      var key = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+      if (!seen.has(key)) {
+        seen.set(key, palette.length);
+        palette.push({
+          r: rgb[0],
+          g: rgb[1],
+          b: rgb[2],
+          key: key,
+          lab: rgbToOklab(rgb[0], rgb[1], rgb[2])
+        });
+      }
+    }
+    palette.sort(comparePalette);
+    return palette;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Priority anchors: keep black / white / vivid accents                */
+  /* ------------------------------------------------------------------ */
+
+  function selectPriorityAnchors(entries, maxColors) {
+    var anchors = [];
+    if (maxColors < 3) return anchors;
+
+    var total = 0;
+    var i;
+    for (i = 0; i < entries.length; i++) total += entries[i].count;
+
+    var maxAnchors = Math.max(0, maxColors - 2);
+    var minCount = Math.max(1, Math.round(total * 0.0003));
+    var black = null;
+    var white = null;
+
+    for (i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if (e.count < minCount) continue;
+      var c = labChroma(e.lab);
+      if (e.lab[0] <= 0.30 && c <= 0.06) {
+        if (!black || e.count > black.count ||
+            (e.count === black.count && e.lab[0] < black.lab[0])) {
+          black = e;
+        }
+      }
+      if (e.lab[0] >= 0.88 && c <= 0.06) {
+        if (!white || e.count > white.count ||
+            (e.count === white.count && e.lab[0] > white.lab[0])) {
+          white = e;
+        }
+      }
+    }
+
+    if (black) anchors.push(black);
+    if (white && anchors.length < maxAnchors) anchors.push(white);
+
+    var accentBudget = 0;
+    if (maxColors >= 6) accentBudget = 1;
+    if (maxColors >= 8) accentBudget = 2;
+    if (maxColors >= 16) accentBudget = 3;
+    if (maxColors >= 32) accentBudget = 4;
+
+    if (accentBudget > 0 && anchors.length < maxAnchors) {
+      var hueBins = new Map();
+      for (i = 0; i < entries.length; i++) {
+        var ae = entries[i];
+        if (ae === black || ae === white) continue;
+        var chroma = labChroma(ae.lab);
+        if (chroma < 0.12 || ae.count < minCount) continue;
+        var hue = Math.atan2(ae.lab[2], ae.lab[1]);
+        var bin = Math.floor(((hue + Math.PI) / (Math.PI * 2)) * 12) % 12;
+        var score = chroma * Math.sqrt(ae.count);
+        var old = hueBins.get(bin);
+        if (!old || score > old.score) {
+          hueBins.set(bin, { entry: ae, score: score });
+        }
+      }
+      var candidates = Array.from(hueBins.values());
+      candidates.sort(function (x, y) { return y.score - x.score; });
+      for (i = 0; i < candidates.length && i < accentBudget && anchors.length < maxAnchors; i++) {
+        anchors.push(candidates[i].entry);
+      }
+    }
+
+    return anchors;
+  }
+
+  function paletteUsage(palette, entries) {
+    var usage = new Float64Array(palette.length);
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      var best = 0;
+      var bestD = Infinity;
+      for (var j = 0; j < palette.length; j++) {
+        var d = labDistanceSq(e.lab, palette[j].lab);
+        if (d < bestD) {
+          bestD = d;
+          best = j;
+        }
+      }
+      usage[best] += e.count;
+    }
+    return usage;
+  }
+
+  function paletteCoversAnchor(palette, anchor) {
+    var anchorChroma = labChroma(anchor.lab);
+    var best = null;
+    var bestD = Infinity;
+    for (var i = 0; i < palette.length; i++) {
+      var d = labDistanceSq(anchor.lab, palette[i].lab);
+      if (d < bestD) {
+        bestD = d;
+        best = palette[i];
+      }
+    }
+    if (!best || bestD > 0.0016) return false;
+    if (anchorChroma >= 0.12) {
+      if (labChroma(best.lab) < anchorChroma * 0.88) return false;
+    }
+    return true;
+  }
+
+  function addPriorityAnchors(palette, entries, maxColors) {
+    if (maxColors < 3) return palette;
+    var anchors = selectPriorityAnchors(entries, maxColors);
+    if (!anchors.length) return palette;
+
+    var usage = null;
+    for (var a = 0; a < anchors.length; a++) {
+      var anchor = anchors[a];
+      if (paletteCoversAnchor(palette, anchor)) continue;
+
+      if (palette.length < maxColors) {
+        palette.push({
+          r: anchor.r,
+          g: anchor.g,
+          b: anchor.b,
+          key: anchor.key,
+          lab: anchor.lab,
+          priority: true,
+          count: anchor.count
+        });
+        continue;
+      }
+
+      if (!usage) usage = paletteUsage(palette, entries);
+      var victim = -1;
+      var minUsage = Infinity;
+      for (var i = 0; i < palette.length; i++) {
+        if (palette[i].priority) continue;
+        if (usage[i] < minUsage) {
+          minUsage = usage[i];
+          victim = i;
+        }
+      }
+      if (victim < 0) break;
+      palette[victim] = {
+        r: anchor.r,
+        g: anchor.g,
+        b: anchor.b,
+        key: anchor.key,
+        lab: anchor.lab,
+        priority: true,
+        count: anchor.count
+      };
+    }
+    palette.sort(comparePalette);
+    return palette;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Source sampling: area filter + hard alpha + OKLab palette           */
+  /* ------------------------------------------------------------------ */
+
+  function sampleFrame(srcData, srcW, srcH, frameX0, frameW, LW, LH, sampleMode) {
+    var data = srcData.data;
+    var cells = LW * LH;
+    var mask = new Uint8Array(cells);
+    var rgb = new Uint8ClampedArray(cells * 3);
+    var dominant = sampleMode === "dominant";
+
+    var xEdges = new Float64Array(LW + 1);
+    var yEdges = new Float64Array(LH + 1);
+    for (var i = 0; i <= LW; i++) xEdges[i] = i * frameW / LW;
+    for (var k = 0; k <= LH; k++) yEdges[k] = k * srcH / LH;
+
+    for (var gy = 0; gy < LH; gy++) {
+      var sy0 = yEdges[gy], sy1 = yEdges[gy + 1];
+      var iy0 = Math.max(0, Math.floor(sy0));
+      var iy1 = Math.min(srcH - 1, Math.ceil(sy1) - 1);
+      var cellAreaY = sy1 - sy0;
+
+      for (var gx = 0; gx < LW; gx++) {
+        var sx0 = xEdges[gx], sx1 = xEdges[gx + 1];
+        var ix0 = Math.max(0, Math.floor(sx0));
+        var ix1 = Math.min(frameW - 1, Math.ceil(sx1) - 1);
+        var cellArea = (sx1 - sx0) * cellAreaY;
+
+        var rSum = 0, gSum = 0, bSum = 0, wSum = 0;
+        var bins = dominant ? new Map() : null;
+
+        for (var sy = iy0; sy <= iy1; sy++) {
+          var yOverlap = Math.min(sy + 1, sy1) - Math.max(sy, sy0);
+          if (yOverlap <= 0) continue;
+          var row = sy * srcW + frameX0;
+          for (var sx = ix0; sx <= ix1; sx++) {
+            var xOverlap = Math.min(sx + 1, sx1) - Math.max(sx, sx0);
+            if (xOverlap <= 0) continue;
+            var p = (row + sx) * 4;
+            if (data[p + 3] < ALPHA_CUTOFF) continue;
+            var w = xOverlap * yOverlap;
+            var rr = data[p], gg = data[p + 1], bb = data[p + 2];
+            wSum += w;
+            if (dominant) {
+              var binKey = ((rr >> 3) << 10) | ((gg >> 3) << 5) | (bb >> 3);
+              var bin = bins.get(binKey);
+              if (!bin) {
+                bin = { w: 0, r: 0, g: 0, b: 0 };
+                bins.set(binKey, bin);
+              }
+              bin.w += w;
+              bin.r += rr * w;
+              bin.g += gg * w;
+              bin.b += bb * w;
+            } else {
+              rSum += rr * w;
+              gSum += gg * w;
+              bSum += bb * w;
+            }
+          }
+        }
+
+        if (wSum > 0 && wSum / cellArea >= COVERAGE_CUTOFF) {
+          var outIndex = gy * LW + gx;
+          var o = outIndex * 3;
+          mask[outIndex] = 1;
+
+          if (dominant) {
+            var bestBin = null;
+            var bestW = -1;
+            var bestLum = Infinity;
+            bins.forEach(function (bin) {
+              if (bin.w > bestW + 1e-9) {
+                bestBin = bin;
+                bestW = bin.w;
+                var cr = bin.r / bin.w, cg = bin.g / bin.w, cb = bin.b / bin.w;
+                bestLum = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
+              } else if (Math.abs(bin.w - bestW) <= 1e-9) {
+                var cr2 = bin.r / bin.w, cg2 = bin.g / bin.w, cb2 = bin.b / bin.w;
+                var lum = 0.2126 * cr2 + 0.7152 * cg2 + 0.0722 * cb2;
+                if (lum < bestLum) {
+                  bestBin = bin;
+                  bestLum = lum;
+                }
+              }
+            });
+            rgb[o] = Math.round(bestBin.r / bestBin.w);
+            rgb[o + 1] = Math.round(bestBin.g / bestBin.w);
+            rgb[o + 2] = Math.round(bestBin.b / bestBin.w);
+          } else {
+            rgb[o] = Math.round(rSum / wSum);
+            rgb[o + 1] = Math.round(gSum / wSum);
+            rgb[o + 2] = Math.round(bSum / wSum);
+          }
+        }
+      }
+    }
+
+    return { mask: mask, rgb: rgb };
+  }
+
+  function buildEntriesFromFrames(frames) {
+    var hist = new Map();
+    for (var f = 0; f < frames.length; f++) {
+      var frame = frames[f];
+      var mask = frame.mask;
+      var rgb = frame.rgb;
+      for (var p = 0, i = 0; p < mask.length; p++, i += 3) {
+        if (!mask[p]) continue;
+        var key = (rgb[i] << 16) | (rgb[i + 1] << 8) | rgb[i + 2];
+        hist.set(key, (hist.get(key) || 0) + 1);
+      }
+    }
+    var entries = [];
+    hist.forEach(function (count, key) {
+      entries.push({
+        key: key,
+        r: (key >> 16) & 255,
+        g: (key >> 8) & 255,
+        b: key & 255,
+        count: count
+      });
+    });
+    for (var j = 0; j < entries.length; j++) {
+      entries[j].lab = rgbToOklab(entries[j].r, entries[j].g, entries[j].b);
+    }
+    return entries;
+  }
+
+  function applyToneAdjustment(frames, contrastFactor, saturationFactor) {
+    var changed = new Map();
+
+    for (var f = 0; f < frames.length; f++) {
+      var frame = frames[f];
+      var mask = frame.mask;
+      var rgb = frame.rgb;
+      for (var p = 0, i = 0; p < mask.length; p++, i += 3) {
+        if (!mask[p]) continue;
+        var key = (rgb[i] << 16) | (rgb[i + 1] << 8) | rgb[i + 2];
+        if (!changed.has(key)) {
+          changed.set(key, adjustRgb(rgb[i], rgb[i + 1], rgb[i + 2], contrastFactor, saturationFactor));
+        }
+      }
+    }
+
+    for (var g = 0; g < frames.length; g++) {
+      var fr = frames[g];
+      var m = fr.mask;
+      var c = fr.rgb;
+      for (var q = 0, j = 0; q < m.length; q++, j += 3) {
+        if (!m[q]) continue;
+        var k = (c[j] << 16) | (c[j + 1] << 8) | c[j + 2];
+        var out = changed.get(k);
+        c[j] = out[0];
+        c[j + 1] = out[1];
+        c[j + 2] = out[2];
+      }
+    }
+  }
+
+  function ditherGrid(mask, rgb, LW, LH, palette, indexGrid) {
+    var paletteLabs = palette.map(function (p) { return p.lab; });
+    var cur = new Float32Array(LW * 3);
+    var next = new Float32Array(LW * 3);
+
+    for (var y = 0; y < LH; y++) {
+      var leftToRight = (y & 1) === 0;
+      var dir = leftToRight ? 1 : -1;
+
+      for (var step = 0; step < LW; step++) {
+        var x = leftToRight ? step : LW - 1 - step;
+        var pIndex = y * LW + x;
+        if (!mask[pIndex]) continue;
+
+        var base = pIndex * 3;
+        var lab = rgbToOklab(rgb[base], rgb[base + 1], rgb[base + 2]);
+        var eb = x * 3;
+        var targetL = lab[0] + cur[eb];
+        var targetA = lab[1] + cur[eb + 1];
+        var targetB = lab[2] + cur[eb + 2];
+
+        var best = 0;
+        var bestD = Infinity;
+        for (var j = 0; j < paletteLabs.length; j++) {
+          var c = paletteLabs[j];
+          var dl = c[0] - targetL;
+          var da = c[1] - targetA;
+          var db = c[2] - targetB;
+          var d = dl * dl + da * da + db * db;
+          if (d < bestD) {
+            bestD = d;
+            best = j;
+          }
+        }
+        indexGrid[pIndex] = best;
+
+        var chosen = paletteLabs[best];
+        var errL = targetL - chosen[0];
+        var errA = targetA - chosen[1];
+        var errB = targetB - chosen[2];
+
+        var nx = x + dir;
+        if (nx >= 0 && nx < LW && mask[y * LW + nx]) {
+          var o = nx * 3;
+          cur[o] += errL * (7 / 16);
+          cur[o + 1] += errA * (7 / 16);
+          cur[o + 2] += errB * (7 / 16);
+        }
+
+        if (y + 1 < LH) {
+          var rowNext = (y + 1) * LW;
+          var bx = x - dir;
+          if (bx >= 0 && bx < LW && mask[rowNext + bx]) {
+            var o1 = bx * 3;
+            next[o1] += errL * (3 / 16);
+            next[o1 + 1] += errA * (3 / 16);
+            next[o1 + 2] += errB * (3 / 16);
+          }
+          if (mask[rowNext + x]) {
+            var o2 = x * 3;
+            next[o2] += errL * (5 / 16);
+            next[o2 + 1] += errA * (5 / 16);
+            next[o2 + 2] += errB * (5 / 16);
+          }
+          var fx = x + dir;
+          if (fx >= 0 && fx < LW && mask[rowNext + fx]) {
+            var o3 = fx * 3;
+            next[o3] += errL * (1 / 16);
+            next[o3 + 1] += errA * (1 / 16);
+            next[o3 + 2] += errB * (1 / 16);
+          }
+        }
+      }
+
+      cur.fill(0);
+      var tmp = cur;
+      cur = next;
+      next = tmp;
+    }
+  }
+
+  function compressPalette(rawPalette, frames) {
+    var counts = new Uint32Array(rawPalette.length);
+    var i, f, p;
+    for (f = 0; f < frames.length; f++) {
+      var grid = frames[f].indexGrid;
+      for (i = 0; i < grid.length; i++) {
+        var idx = grid[i];
+        if (idx !== TRANSPARENT_INDEX) counts[idx]++;
+      }
+    }
+
+    var unused = false;
+    for (i = 0; i < counts.length; i++) {
+      if (counts[i] === 0) { unused = true; break; }
+    }
+    if (!unused) {
+      return { palette: rawPalette, counts: Array.from(counts) };
+    }
+
+    var remap = new Int32Array(rawPalette.length);
+    remap.fill(-1);
+    var palette = [];
+    var usedCounts = [];
+    var j;
+    for (j = 0; j < rawPalette.length; j++) {
+      if (counts[j] > 0) {
+        remap[j] = palette.length;
+        palette.push(rawPalette[j]);
+        usedCounts.push(counts[j]);
+      }
+    }
+    for (f = 0; f < frames.length; f++) {
+      var frameGrid = frames[f].indexGrid;
+      for (i = 0; i < frameGrid.length; i++) {
+        if (frameGrid[i] !== TRANSPARENT_INDEX) frameGrid[i] = remap[frameGrid[i]];
+      }
+    }
+    return { palette: palette, counts: usedCounts };
+  }
+
+  function convertFrames(srcData, srcW, srcH, frameCount, outW, outH, px,
+                        maxColors, useDither, sampleMode, contrastPercent, saturationPercent) {
+    var LW = outW / px;
+    var LH = outH / px;
+    var cells = LW * LH;
+    var frameSrcW = srcW / frameCount;
+    var frames = [];
+    var f, p, i, j;
+
+    for (f = 0; f < frameCount; f++) {
+      var sampled = sampleFrame(
+        srcData, srcW, srcH,
+        f * frameSrcW, frameSrcW,
+        LW, LH, sampleMode
+      );
+      var grid = new Uint16Array(cells);
+      grid.fill(TRANSPARENT_INDEX);
+      frames.push({ mask: sampled.mask, rgb: sampled.rgb, indexGrid: grid });
+    }
+
+    if (contrastPercent !== 100 || saturationPercent !== 100) {
+      applyToneAdjustment(frames, contrastPercent / 100, saturationPercent / 100);
+    }
+
+    var entries = buildEntriesFromFrames(frames);
+    if (entries.length === 0) {
+      return { LW: LW, LH: LH, frames: frames, palette: [], counts: [] };
+    }
+
+    var rawPalette;
+    var exact = entries.length <= maxColors;
+
+    if (exact) {
+      rawPalette = entries.map(function (e) {
+        return { r: e.r, g: e.g, b: e.b, key: e.key, lab: e.lab };
+      });
+      rawPalette.sort(comparePalette);
+
+      var exactMap = new Map();
+      for (j = 0; j < rawPalette.length; j++) exactMap.set(rawPalette[j].key, j);
+      for (f = 0; f < frames.length; f++) {
+        var exactFrame = frames[f];
+        for (p = 0, i = 0; p < cells; p++, i += 3) {
+          if (!exactFrame.mask[p]) continue;
+          var ek = (exactFrame.rgb[i] << 16) | (exactFrame.rgb[i + 1] << 8) | exactFrame.rgb[i + 2];
+          exactFrame.indexGrid[p] = exactMap.get(ek);
+        }
+      }
+    } else {
+      rawPalette = buildClusteredPalette(entries, maxColors);
+      rawPalette = addPriorityAnchors(rawPalette, entries, maxColors);
+
+      if (useDither) {
+        for (f = 0; f < frames.length; f++) {
+          var ditherFrame = frames[f];
+          ditherGrid(ditherFrame.mask, ditherFrame.rgb, LW, LH, rawPalette, ditherFrame.indexGrid);
+        }
+      } else {
+        var nearestMap = new Map();
+        for (i = 0; i < entries.length; i++) {
+          var entry = entries[i];
+          var best = 0;
+          var bestD = Infinity;
+          for (j = 0; j < rawPalette.length; j++) {
+            var d = labDistanceSq(entry.lab, rawPalette[j].lab);
+            if (d < bestD) {
+              bestD = d;
+              best = j;
+            }
+          }
+          nearestMap.set(entry.key, best);
+        }
+        for (f = 0; f < frames.length; f++) {
+          var mapFrame = frames[f];
+          for (p = 0, i = 0; p < cells; p++, i += 3) {
+            if (!mapFrame.mask[p]) continue;
+            var mk = (mapFrame.rgb[i] << 16) | (mapFrame.rgb[i + 1] << 8) | mapFrame.rgb[i + 2];
+            mapFrame.indexGrid[p] = nearestMap.get(mk);
+          }
+        }
+      }
+    }
+
+    var compressed = compressPalette(rawPalette, frames);
+    return {
+      LW: LW,
+      LH: LH,
+      frames: frames,
+      palette: compressed.palette,
+      counts: compressed.counts
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Rendering and UI                                                    */
+  /* ------------------------------------------------------------------ */
+
+  function drawResult(result) {
+    var layout = result.layout;
+    var canvas = el.resultCanvas;
+    var ctx;
+
+    if (canvas.width !== layout.finalW || canvas.height !== layout.finalH) {
+      canvas.width = layout.finalW;
+      canvas.height = layout.finalH;
+    }
+    ctx = canvas.getContext("2d");
+    var image = ctx.createImageData(layout.finalW, layout.finalH);
+    var data = image.data;
+    var palette = result.palette;
+    var frames = result.frames;
+    var LW = result.LW;
+    var LH = result.LH;
+    var outH = layout.outH;
+    var px = layout.px;
+
+    for (var f = 0; f < frames.length; f++) {
+      var frame = frames[f];
+      var indexGrid = frame.indexGrid;
+      var frameY = f * (outH + layout.gap);
+
+      for (var gy = 0; gy < LH; gy++) {
+        var y0 = frameY + gy * px;
+        var y1 = y0 + px;
+        for (var gx = 0; gx < LW; gx++) {
+          var idx = indexGrid[gy * LW + gx];
+          if (idx === TRANSPARENT_INDEX) continue;
+
+          var c = palette[idx];
+          var x0 = gx * px;
+          var x1 = x0 + px;
+          for (var y = y0; y < y1; y++) {
+            var o = (y * layout.finalW + x0) * 4;
+            for (var x = x0; x < x1; x++) {
+              data[o] = c.r;
+              data[o + 1] = c.g;
+              data[o + 2] = c.b;
+              data[o + 3] = 255;
+              o += 4;
+            }
+          }
+        }
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+
+  var paletteRedrawPending = false;
+
+  function requestPaletteRedraw() {
+    if (paletteRedrawPending) return;
+    paletteRedrawPending = true;
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(function () {
+        paletteRedrawPending = false;
+        if (state.resultReady && state.result) drawResult(state.result);
+      });
+    } else {
+      paletteRedrawPending = false;
+      if (state.resultReady && state.result) drawResult(state.result);
+    }
+  }
+
+  function swatchTitle(hex, count) {
+    return hex + " · " + count + " 个逻辑像素 · 点击改色";
+  }
+
+  function renderPalette(palette, counts) {
+    el.palette.textContent = "";
+    if (!palette.length) {
+      var empty = document.createElement("span");
+      empty.className = "palette-empty";
+      empty.textContent = "没有不透明像素（结果全透明）。";
+      el.palette.appendChild(empty);
+      return;
+    }
+
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < palette.length; i++) {
+      var c = palette[i];
+      var hex = rgbToHex(c.r, c.g, c.b);
+      var label = document.createElement("label");
+      label.className = "swatch";
+      label.style.backgroundColor = "rgb(" + c.r + ", " + c.g + ", " + c.b + ")";
+      label.title = swatchTitle(hex, counts[i]);
+
+      var input = document.createElement("input");
+      input.type = "color";
+      input.className = "swatch-input";
+      input.value = hex;
+      input.setAttribute("data-index", String(i));
+      input.setAttribute("aria-label", "修改调色板颜色 " + hex);
+      label.appendChild(input);
+      frag.appendChild(label);
+    }
+    el.palette.appendChild(frag);
+  }
+
+  function resetPalettePlaceholder() {
+    el.palette.textContent = "";
+    var span = document.createElement("span");
+    span.className = "palette-empty";
+    span.textContent = "上传图片后显示实际使用的颜色。";
+    el.palette.appendChild(span);
+  }
+
+  function setStatus(text, kind) {
+    el.status.textContent = text;
+    el.status.className = "status " + (kind || "muted");
+  }
+
+  function clearResult() {
+    state.resultReady = false;
+    state.result = null;
+    state.resultW = 0;
+    state.resultH = 0;
+    state.palette = [];
+    state.paletteCounts = [];
+    var canvas = el.resultCanvas;
+    if (canvas.width !== 1 || canvas.height !== 1) {
+      canvas.width = 1;
+      canvas.height = 1;
+    }
+    el.resultMeta.textContent = "—";
+    el.paletteCount.textContent = "—";
+    el.outMeta.textContent = "每帧输出严格等于 outW × outH";
+    el.download.disabled = true;
+    resetPalettePlaceholder();
+  }
+
+  function parsePositiveInt(raw) {
+    var s = String(raw == null ? "" : raw).trim();
+    if (!/^\d+$/.test(s)) return null;
+    var n = Number(s);
+    return Number.isSafeInteger(n) && n > 0 ? n : null;
+  }
+
+  function readOutParams() {
+    var px = Number(el.px.value);
+    var outW = parsePositiveInt(el.outW.value);
+    var outH = parsePositiveInt(el.outH.value);
+
+    if (!Number.isInteger(px) || px < 1 || px > 4) {
+      return { error: "像素大小 px 仅支持 1 / 2 / 3 / 4。" };
+    }
+    if (outW === null || outH === null) {
+      if (el.outW.value.trim() === "" && el.outH.value.trim() === "" && !state.srcData) {
+        return { error: "上传图片后自动填入 outW / outH。", prompt: true };
+      }
+      return { error: "输出宽高 outW / outH 需为正整数。" };
+    }
+    if (outW > LIMITS.side || outH > LIMITS.side) {
+      return { error: "输出宽高单边不能超过 " + LIMITS.side + "。" };
+    }
+    if (outW * outH > LIMITS.pixels) {
+      return { error: "输出总像素不能超过 16,777,216。" };
+    }
+    if (outW % px !== 0 || outH % px !== 0) {
+      var roundW = Math.ceil(outW / px) * px;
+      var roundH = Math.ceil(outH / px) * px;
+      var canRound = roundW <= LIMITS.side && roundH <= LIMITS.side &&
+        roundW * roundH <= LIMITS.pixels;
+      var message = "outW / outH 必须能被 px 整除（当前不能导出，不会自动裁切）。";
+      message += canRound ? "可点下方按钮向上取整。" : "向上取整后会超出尺寸上限，请手动调整。";
+      return {
+        error: message,
+        errorCode: "nondivisible",
+        canRoundUp: canRound,
+        roundW: roundW,
+        roundH: roundH
+      };
+    }
+    return {
+      px: px,
+      outW: outW,
+      outH: outH,
+      LW: outW / px,
+      LH: outH / px
+    };
+  }
+
+  function readColorParams() {
+    var n = parsePositiveInt(el.maxColors.value);
+    if (n === null || n < 1 || n > LIMITS.colors) {
+      return { error: "最大颜色数 N 需为 1–" + LIMITS.colors + " 的整数。" };
+    }
+    var contrast = Number(el.contrast.value);
+    var saturation = Number(el.saturation.value);
+    if (!Number.isFinite(contrast) || contrast < 0 || contrast > 200 ||
+        !Number.isFinite(saturation) || saturation < 0 || saturation > 200) {
+      return { error: "对比度 / 饱和度需为 0–200。" };
+    }
+    var mode = el.sampleMode.value;
+    if (mode !== "dominant" && mode !== "average") {
+      return { error: "采样模式无效。" };
+    }
+    return {
+      colors: n,
+      dither: el.dither.checked,
+      contrast: contrast,
+      saturation: saturation,
+      sampleMode: mode
+    };
+  }
+
+  function readExportParams() {
+    var stitch = el.exportStitch.checked;
+    var pad = el.exportPad.checked;
+    var frames = 1;
+
+    if (stitch) {
+      var n = parsePositiveInt(el.frameCount.value);
+      if (n === null || n < 2) {
+        return { error: "纵向拼帧帧数需为 ≥2 的整数。" };
+      }
+      if (n > LIMITS.frames) {
+        return { error: "纵向拼帧帧数不能超过 " + LIMITS.frames + "。" };
+      }
+      if (state.srcData && state.srcW % n !== 0) {
+        return { error: "源图宽度 " + state.srcW + " 不能被帧数 " + n + " 整除。" };
+      }
+      frames = n;
+    }
+
+    return {
+      frameCount: frames,
+      pad: pad,
+      gap: frames > 1 ? TERRARIA_GAP : 0
+    };
+  }
+
+  function computeLayout(op, ep) {
+    var pad = ep.pad ? TERRARIA_GAP : 0;
+    var finalW = op.outW + pad;
+    var finalH = ep.frameCount * op.outH + (ep.frameCount - 1) * ep.gap + pad;
+
+    if (finalW > LIMITS.side || finalH > LIMITS.side || finalW * finalH > LIMITS.pixels) {
+      return { error: "导出尺寸过大（单边上限 8192，总像素上限 16,777,216）。" };
+    }
+
+    return {
+      outW: op.outW,
+      outH: op.outH,
+      px: op.px,
+      LW: op.LW,
+      LH: op.LH,
+      frameCount: ep.frameCount,
+      gap: ep.gap,
+      pad: pad,
+      finalW: finalW,
+      finalH: finalH
+    };
+  }
+
+  function updateGridInfo(op) {
+    if (!op) op = readOutParams();
+
+    if (op.error) {
+      el.gridDims.textContent = "—";
+      if (op.errorCode === "nondivisible") {
+        el.gridNote.textContent = "outW / outH 需为 px 的整数倍 · 不会自动裁切";
+      } else {
+        el.gridNote.textContent = op.prompt ? "上传图片后自动填入 outW / outH" : op.error;
+      }
+      el.roundUp.hidden = !(op.errorCode === "nondivisible" && op.canRoundUp);
+      return;
+    }
+
+    el.roundUp.hidden = true;
+    el.gridDims.textContent = op.LW + " × " + op.LH;
+
+    var ep = readExportParams();
+    if (ep.error) {
+      el.gridNote.textContent = ep.error;
+      return;
+    }
+    var layout = computeLayout(op, ep);
+    if (layout.error) {
+      el.gridNote.textContent = layout.error;
+      return;
+    }
+
+    if (ep.frameCount > 1) {
+      el.gridNote.textContent =
+        "每帧 " + op.outW + " × " + op.outH +
+        " · " + ep.frameCount + " 帧纵向排列 · 导出 " + layout.finalW + " × " + layout.finalH;
+    } else if (ep.pad) {
+      el.gridNote.textContent =
+        "输出 " + op.outW + " × " + op.outH +
+        " · 右侧/底部加 2px · 导出 " + layout.finalW + " × " + layout.finalH;
+    } else {
+      el.gridNote.textContent =
+        "输出严格 " + op.outW + " × " + op.outH +
+        " · 每格 " + op.px + " × " + op.px + " px";
+    }
+  }
+
+  function renderNow() {
+    state.renderTimer = 0;
+    var op = readOutParams();
+    updateGridInfo(op);
+
+    if (op.error) {
+      clearResult();
+      setStatus(op.error, op.prompt ? "muted" : "error");
+      return;
+    }
+
+    var cp = readColorParams();
+    if (cp.error) {
+      clearResult();
+      setStatus(cp.error, "error");
+      return;
+    }
+
+    var ep = readExportParams();
+    if (ep.error) {
+      clearResult();
+      setStatus(ep.error, "error");
+      return;
+    }
+
+    if (!state.srcData) {
+      clearResult();
+      setStatus("请选择图片开始转换。", "muted");
+      return;
+    }
+
+    var layout = computeLayout(op, ep);
+    if (layout.error) {
+      clearResult();
+      setStatus(layout.error, "error");
+      return;
+    }
+
+    state.resultReady = false;
+    el.download.disabled = true;
+    setStatus("正在转换…", "muted");
+
+    try {
+      var out = convertFrames(
+        state.srcData, state.srcW, state.srcH, ep.frameCount,
+        op.outW, op.outH, op.px, cp.colors, cp.dither,
+        cp.sampleMode, cp.contrast, cp.saturation
+      );
+
+      var result = {
+        palette: out.palette,
+        counts: out.counts,
+        frames: out.frames,
+        LW: out.LW,
+        LH: out.LH,
+        layout: layout
+      };
+
+      state.resultW = layout.finalW;
+      state.resultH = layout.finalH;
+      state.result = result;
+      state.palette = out.palette;
+      state.paletteCounts = out.counts;
+      drawResult(result);
+      state.resultReady = true;
+
+      el.resultMeta.textContent = layout.finalW + " × " + layout.finalH;
+      el.paletteCount.textContent = out.palette.length + " 色";
+      renderPalette(out.palette, out.counts);
+
+      if (ep.frameCount > 1) {
+        el.outMeta.textContent =
+          "单帧 " + op.outW + " × " + op.outH + " · " + ep.frameCount + " 帧 · 导出 " +
+          layout.finalW + " × " + layout.finalH + " · 调色板 " + out.palette.length + " 色";
+      } else if (ep.pad) {
+        el.outMeta.textContent =
+          "单帧 " + op.outW + " × " + op.outH + " · 导出 " +
+          layout.finalW + " × " + layout.finalH + " · 调色板 " + out.palette.length + " 色";
+      } else {
+        el.outMeta.textContent =
+          "输出 " + layout.finalW + " × " + layout.finalH + " · 调色板 " + out.palette.length + " 色";
+      }
+      el.download.disabled = false;
+      setStatus("已生成：导出 " + layout.finalW + " × " + layout.finalH + "，调色板 " + out.palette.length + " 色。", "success");
+    } catch (err) {
+      console.error(err);
+      clearResult();
+      setStatus("转换失败：" + (err && err.message ? err.message : "未知错误"), "error");
+    }
+  }
+
+  function onParamInput(delay) {
+    var op = readOutParams();
+    updateGridInfo(op);
+    state.resultReady = false;
+    el.download.disabled = true;
+    if (state.renderTimer) clearTimeout(state.renderTimer);
+    state.renderTimer = setTimeout(renderNow, delay);
+  }
+
+  function setSourceFromBitmap(bitmap) {
+    var w = bitmap.width || bitmap.naturalWidth || 0;
+    var h = bitmap.height || bitmap.naturalHeight || 0;
+    if (!w || !h) throw new Error("图片尺寸无效");
+
+    var canvas = el.srcCanvas;
+    canvas.width = w;
+    canvas.height = h;
+    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(bitmap, 0, 0, w, h);
+
+    var imageData = ctx.getImageData(0, 0, w, h);
+    return imageData;
+  }
+
+  function updateSourcePreview(data, note) {
+    var canvas = el.srcCanvas;
+    if (canvas.width !== data.width || canvas.height !== data.height) {
+      canvas.width = data.width;
+      canvas.height = data.height;
+    }
+    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.putImageData(data, 0, 0);
+    el.srcMeta.textContent = data.width + " × " + data.height + (note ? " · " + note : "");
+  }
+
+  function updateBgControls() {
+    el.bgToggle.disabled = !state.originalSrcData;
+    el.bgToggle.textContent = state.bgActive ? "恢复原图" : "背景转透明";
+  }
+
+  function detectBackgroundColor(imageData) {
+    var data = imageData.data;
+    var w = imageData.width;
+    var h = imageData.height;
+    if (!w || !h) return null;
+
+    var bins = new Map();
+    var sampleCount = 0;
+    var opaqueCount = 0;
+
+    function addBorder(x, y) {
+      sampleCount++;
+      var p = (y * w + x) * 4;
+      if (data[p + 3] < ALPHA_CUTOFF) return;
+      opaqueCount++;
+      var r = data[p], g = data[p + 1], b = data[p + 2];
+      var key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+      var bin = bins.get(key);
+      if (!bin) {
+        bin = { w: 0, r: 0, g: 0, b: 0 };
+        bins.set(key, bin);
+      }
+      bin.w++;
+      bin.r += r;
+      bin.g += g;
+      bin.b += b;
+    }
+
+    for (var x = 0; x < w; x++) {
+      addBorder(x, 0);
+      if (h > 1) addBorder(x, h - 1);
+    }
+    for (var y = 1; y < h - 1; y++) {
+      addBorder(0, y);
+      if (w > 1) addBorder(w - 1, y);
+    }
+
+    if (!opaqueCount || opaqueCount < sampleCount * 0.5) return null;
+
+    var best = null;
+    bins.forEach(function (bin) {
+      if (!best || bin.w > best.w) best = bin;
+    });
+    if (!best || best.w < opaqueCount * 0.25) return null;
+
+    var r = Math.round(best.r / best.w);
+    var g = Math.round(best.g / best.w);
+    var b = Math.round(best.b / best.w);
+    return { r: r, g: g, b: b, lab: rgbToOklab(r, g, b) };
+  }
+
+  function removeBackgroundWithTolerance(originalData, bg, tolerancePercent) {
+    var w = originalData.width;
+    var h = originalData.height;
+    var out = new ImageData(new Uint8ClampedArray(originalData.data), w, h);
+    var data = out.data;
+    var threshold = (tolerancePercent / 100) * 0.30;
+    var thresholdSq = threshold * threshold;
+    var bgLab = bg.lab;
+    var stack = new Int32Array(w * h);
+    var sp = 0;
+    var removed = 0;
+
+    function matches(pixelIndex) {
+      var p = pixelIndex * 4;
+      if (data[p + 3] === 0) return false;
+      var lab = rgbToOklab(data[p], data[p + 1], data[p + 2]);
+      return labDistanceSq(lab, bgLab) <= thresholdSq;
+    }
+
+    function clearPixel(pixelIndex) {
+      var p = pixelIndex * 4;
+      data[p] = 0;
+      data[p + 1] = 0;
+      data[p + 2] = 0;
+      data[p + 3] = 0;
+      removed++;
+      stack[sp++] = pixelIndex;
+    }
+
+    function seed(x, y) {
+      var i = y * w + x;
+      if (matches(i)) clearPixel(i);
+    }
+
+    for (var x = 0; x < w; x++) {
+      seed(x, 0);
+      if (h > 1) seed(x, h - 1);
+    }
+    for (var y = 1; y < h - 1; y++) {
+      seed(0, y);
+      if (w > 1) seed(w - 1, y);
+    }
+
+    while (sp > 0) {
+      var idx = stack[--sp];
+      var cx = idx % w;
+      var cy = (idx - cx) / w;
+      if (cx > 0) {
+        var l = idx - 1;
+        if (matches(l)) clearPixel(l);
+      }
+      if (cx < w - 1) {
+        var r = idx + 1;
+        if (matches(r)) clearPixel(r);
+      }
+      if (cy > 0) {
+        var u = idx - w;
+        if (matches(u)) clearPixel(u);
+      }
+      if (cy < h - 1) {
+        var d = idx + w;
+        if (matches(d)) clearPixel(d);
+      }
+    }
+
+    return { imageData: out, removedCount: removed };
+  }
+
+  function clearBgTimer() {
+    if (state.bgTimer) {
+      clearTimeout(state.bgTimer);
+      state.bgTimer = 0;
+    }
+  }
+
+  function applyBackgroundFromOriginal() {
+    if (!state.originalSrcData || !state.bgColor) return null;
+    var result = removeBackgroundWithTolerance(
+      state.originalSrcData,
+      state.bgColor,
+      Number(el.bgTolerance.value)
+    );
+    state.srcData = result.imageData;
+    updateSourcePreview(state.srcData, "已去背景");
+    return result;
+  }
+
+  function toggleBackground() {
+    if (!state.originalSrcData) return;
+
+    if (state.bgActive) {
+      clearBgTimer();
+      state.bgActive = false;
+      state.bgColor = null;
+      state.srcData = state.originalSrcData;
+      updateSourcePreview(state.srcData, "");
+      updateBgControls();
+      onParamInput(0);
+      return;
+    }
+
+    var bg = detectBackgroundColor(state.originalSrcData);
+    if (!bg) {
+      setStatus("未检测到纯色背景：图像边缘需要不透明且颜色基本一致。", "error");
+      return;
+    }
+
+    state.bgColor = bg;
+    state.bgActive = true;
+    clearBgTimer();
+    updateBgControls();
+    applyBackgroundFromOriginal();
+    onParamInput(0);
+  }
+
+  function fitDefaultOutSize(w, h) {
+    var scale = Math.min(
+      1,
+      LIMITS.side / w,
+      LIMITS.side / h,
+      Math.sqrt(LIMITS.pixels / (w * h))
+    );
+    var outW = Math.max(1, Math.floor(w * scale));
+    var outH = Math.max(1, Math.floor(h * scale));
+    while (outW * outH > LIMITS.pixels) {
+      if (outW >= outH && outW > 1) outW--;
+      else if (outH > 1) outH--;
+      else break;
+    }
+    return [outW, outH];
+  }
+
+  function safeBaseName(name) {
+    var s = String(name || "pixel-art").replace(/\.[^.]+$/, "");
+    s = s.replace(/[\\/:*?"<>|]+/g, "_").replace(/[. ]+$/g, "").trim();
+    return s || "pixel-art";
+  }
+
+  function closeBitmap(bitmap) {
+    if (bitmap && typeof bitmap.close === "function") {
+      try { bitmap.close(); } catch (e) { /* noop */ }
+    }
+  }
+
+  function sniffImageType(head) {
+    if (!head || head.length < 4) return null;
+    if (head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4E && head[3] === 0x47) return "image/png";
+    if (head[0] === 0xFF && head[1] === 0xD8 && head[2] === 0xFF) return "image/jpeg";
+    if (head[0] === 0x47 && head[1] === 0x49 && head[2] === 0x46) return "image/gif";
+    if (head.length >= 12 &&
+        head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46 &&
+        head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50) return "image/webp";
+    if (head[0] === 0x42 && head[1] === 0x4D) return "image/bmp";
+    return null;
+  }
+
+  async function normalizeImageFile(file) {
+    try {
+      var buffer = await file.slice(0, 16).arrayBuffer();
+      var head = new Uint8Array(buffer);
+      var type = sniffImageType(head);
+      if (!type || type === file.type) return file;
+      try {
+        return new File([file], file.name, { type: type, lastModified: file.lastModified || Date.now() });
+      } catch (e) {
+        return new Blob([file], { type: type });
+      }
+    } catch (e) {
+      return file;
+    }
+  }
+
+  function decodeWithImageElement(blob) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error("图片解码失败"));
+      };
+      img.src = url;
+    });
+  }
+
+  async function decodeBitmap(blob) {
+    if (typeof createImageBitmap === "function") {
+      try {
+        return await createImageBitmap(blob);
+      } catch (e) {
+        // Fall back to an HTMLImageElement below.
+      }
+    }
+    return await decodeWithImageElement(blob);
+  }
+
+  async function loadFile(file) {
+    var seq = ++state.loadSeq;
+    setStatus("正在读取图片…", "muted");
+
+    var bitmap = null;
+    try {
+      var normalized = await normalizeImageFile(file);
+      bitmap = await decodeBitmap(normalized);
+      if (seq !== state.loadSeq) {
+        closeBitmap(bitmap);
+        return;
+      }
+
+      var imageData = setSourceFromBitmap(bitmap);
+      closeBitmap(bitmap);
+      bitmap = null;
+
+      if (seq !== state.loadSeq) return;
+
+      var w = imageData.width;
+      var h = imageData.height;
+      state.originalSrcData = imageData;
+      state.srcData = imageData;
+      state.srcW = w;
+      state.srcH = h;
+      state.baseName = safeBaseName(file.name);
+      state.bgActive = false;
+      state.bgColor = null;
+      clearBgTimer();
+
+      el.fileMeta.textContent = file.name + " · " + w + " × " + h;
+      updateSourcePreview(imageData, "");
+      updateBgControls();
+
+      var sizes = fitDefaultOutSize(w, h);
+      el.outW.value = sizes[0];
+      el.outH.value = sizes[1];
+
+      state.resultReady = false;
+      el.download.disabled = true;
+      updateGridInfo(readOutParams());
+      if (state.renderTimer) clearTimeout(state.renderTimer);
+      state.renderTimer = setTimeout(renderNow, 0);
+    } catch (err) {
+      closeBitmap(bitmap);
+      if (seq !== state.loadSeq) return;
+      console.error(err);
+      setStatus("无法读取该图片，请选择 PNG / JPG / WebP / GIF 文件。", "error");
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Events                                                              */
+  /* ------------------------------------------------------------------ */
+
+  function updateToneLabels() {
+    el.contrastValue.textContent = el.contrast.value + "%";
+    el.saturationValue.textContent = el.saturation.value + "%";
+  }
+
+  function updateBgToleranceLabel() {
+    el.bgToleranceValue.textContent = el.bgTolerance.value;
+  }
+
+  function roundUpToLegal() {
+    var px = Number(el.px.value);
+    var w = parsePositiveInt(el.outW.value);
+    var h = parsePositiveInt(el.outH.value);
+    if (!Number.isInteger(px) || px < 1 || px > 4 || w === null || h === null) return;
+
+    var roundW = Math.ceil(w / px) * px;
+    var roundH = Math.ceil(h / px) * px;
+    if (roundW > LIMITS.side || roundH > LIMITS.side || roundW * roundH > LIMITS.pixels) {
+      setStatus("向上取整后超出尺寸上限，请手动调整。", "error");
+      return;
+    }
+    el.outW.value = roundW;
+    el.outH.value = roundH;
+    onParamInput(0);
+  }
+
+  function handlePaletteInput(event) {
+    var target = event.target;
+    if (!target || !target.classList || !target.classList.contains("swatch-input")) return;
+    if (!state.resultReady || !state.result) return;
+
+    var idx = Number(target.getAttribute("data-index"));
+    var palette = state.result.palette;
+    if (!palette || !palette[idx]) return;
+
+    var rgb = hexToRgb(target.value);
+    if (!rgb) return;
+
+    var c = palette[idx];
+    if (c.r === rgb[0] && c.g === rgb[1] && c.b === rgb[2]) return;
+
+    c.r = rgb[0];
+    c.g = rgb[1];
+    c.b = rgb[2];
+    c.key = (c.r << 16) | (c.g << 8) | c.b;
+    c.lab = rgbToOklab(c.r, c.g, c.b);
+
+    var hex = rgbToHex(c.r, c.g, c.b);
+    var label = target.closest ? target.closest(".swatch") : target.parentNode;
+    if (label) {
+      label.style.backgroundColor = "rgb(" + c.r + ", " + c.g + ", " + c.b + ")";
+      label.title = swatchTitle(hex, state.result.counts[idx]);
+    }
+    target.setAttribute("aria-label", "修改调色板颜色 " + hex);
+    requestPaletteRedraw();
+  }
+
+  el.fileInput.addEventListener("change", function () {
+    var files = el.fileInput.files;
+    var file = files && files[0] ? files[0] : null;
+    el.fileInput.value = "";
+    if (file) loadFile(file);
+  });
+
+  el.px.addEventListener("change", function () { onParamInput(0); });
+  el.sampleMode.addEventListener("change", function () { onParamInput(0); });
+  el.dither.addEventListener("change", function () { onParamInput(0); });
+
+  [el.outW, el.outH, el.maxColors].forEach(function (input) {
+    input.addEventListener("input", function () { onParamInput(180); });
+    input.addEventListener("change", function () { onParamInput(0); });
+  });
+
+  [el.contrast, el.saturation].forEach(function (input) {
+    input.addEventListener("input", function () {
+      updateToneLabels();
+      onParamInput(180);
+    });
+    input.addEventListener("change", function () {
+      updateToneLabels();
+      onParamInput(0);
+    });
+  });
+
+  el.bgTolerance.addEventListener("input", function () {
+    updateBgToleranceLabel();
+    if (!state.bgActive) return;
+    state.resultReady = false;
+    el.download.disabled = true;
+    clearBgTimer();
+    state.bgTimer = setTimeout(function () {
+      state.bgTimer = 0;
+      if (!state.bgActive) return;
+      applyBackgroundFromOriginal();
+      onParamInput(0);
+    }, 120);
+  });
+
+  el.bgTolerance.addEventListener("change", function () {
+    updateBgToleranceLabel();
+    if (!state.bgActive) return;
+    clearBgTimer();
+    applyBackgroundFromOriginal();
+    onParamInput(0);
+  });
+
+  el.bgToggle.addEventListener("click", toggleBackground);
+
+  el.exportPad.addEventListener("change", function () { onParamInput(0); });
+  el.exportStitch.addEventListener("change", function () {
+    el.frameCount.disabled = !el.exportStitch.checked;
+    onParamInput(0);
+  });
+  el.frameCount.addEventListener("input", function () { onParamInput(180); });
+  el.frameCount.addEventListener("change", function () { onParamInput(0); });
+
+  el.roundUp.addEventListener("click", roundUpToLegal);
+  el.palette.addEventListener("input", handlePaletteInput);
+  el.palette.addEventListener("change", handlePaletteInput);
+
+  el.download.addEventListener("click", function () {
+    if (!state.resultReady || !state.result) return;
+
+    // Pick up the latest manual palette edit even if its animation frame is pending.
+    drawResult(state.result);
+
+    var canvas = el.resultCanvas;
+    var outW = state.resultW;
+    var outH = state.resultH;
+    var base = state.baseName;
+
+    canvas.toBlob(function (blob) {
+      if (!blob) {
+        setStatus("导出失败：浏览器无法生成 PNG。", "error");
+        return;
+      }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = base + "_" + outW + "x" + outH + ".png";
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 15000);
+      setStatus("已导出 PNG：" + outW + " × " + outH + "。", "success");
+    }, "image/png");
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* PWA: install prompt + service worker                                 */
+  /* ------------------------------------------------------------------ */
+
+  var deferredInstallPrompt = null;
+
+  if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
+    el.installBtn.hidden = true;
+  }
+
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    el.installBtn.hidden = false;
+  });
+
+  el.installBtn.addEventListener("click", function () {
+    if (!deferredInstallPrompt) return;
+    var promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    el.installBtn.disabled = true;
+    promptEvent.prompt();
+    var choice = promptEvent.userChoice;
+    if (choice && typeof choice.then === "function") {
+      choice.then(function (result) {
+        el.installBtn.disabled = false;
+        el.installBtn.hidden = true;
+        if (result && result.outcome === "accepted") {
+          setStatus("已开始安装到桌面。", "success");
+        }
+      }, function () {
+        el.installBtn.disabled = false;
+        el.installBtn.hidden = true;
+      });
+    } else {
+      el.installBtn.disabled = false;
+      el.installBtn.hidden = true;
+    }
+  });
+
+  window.addEventListener("appinstalled", function () {
+    deferredInstallPrompt = null;
+    el.installBtn.hidden = true;
+  });
+
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    if (location.protocol !== "https:" && location.protocol !== "http:") return;
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+  }
+
+  if (document.readyState === "complete") {
+    registerServiceWorker();
+  } else {
+    window.addEventListener("load", registerServiceWorker, { once: true });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Boot                                                                */
+  /* ------------------------------------------------------------------ */
+
+  el.srcCanvas.width = 1;
+  el.srcCanvas.height = 1;
+  el.resultCanvas.width = 1;
+  el.resultCanvas.height = 1;
+  updateToneLabels();
+  updateBgToleranceLabel();
+  updateBgControls();
+  el.frameCount.disabled = !el.exportStitch.checked;
+  updateGridInfo(readOutParams());
+})();
+</script>
+</body>
+</html>
